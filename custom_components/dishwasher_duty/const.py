@@ -42,11 +42,13 @@ STATUS_CLAIMED = "claimed"
 # --- Services --------------------------------------------------------------
 SERVICE_CLAIM = "claim"
 SERVICE_CLAIM_MULTIPLE = "claim_multiple"
+SERVICE_CLAIM_PAST_CYCLE = "claim_past_cycle"
 SERVICE_CANCEL_CLAIM = "cancel_claim"
 SERVICE_GET_STATISTICS = "get_statistics"
 SERVICE_RESET_STATISTICS = "reset_statistics"
 
 ATTR_CONFIG_ENTRY_ID = "config_entry_id"
+ATTR_CYCLE_ID = "cycle_id"
 ATTR_PERSON = "person"
 ATTR_PERSONS = "persons"
 ATTR_START = "start"
