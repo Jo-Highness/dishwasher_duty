@@ -14,7 +14,7 @@ co-claimers. The full history is persisted and exposed as per-person statistics.
 
 ```
 custom_components/dishwasher_duty/
-├── __init__.py        # async_setup (5 actions: claim, claim_multiple, cancel_claim,
+├── __init__.py        # async_setup (claim, claim_multiple, claim_past_cycle, cancel_claim,
 │                      #   get_statistics[response], reset_statistics), entry setup/unload,
 │                      #   migration 1.1 -> 1.2, orphaned-entity cleanup
 ├── manifest.json      # config_flow, iot_class=calculated, after_dependencies=[person]
@@ -86,6 +86,10 @@ All mutating paths hold a single `asyncio.Lock` (events, claims, the co-claim ti
 `distribute_credits(claimers)` splits 1.0 to 2 decimals with exact sum: `base = ⌊100/n⌋` cents
 each, the leftover cents go to the earliest claimers (n=3 → 0.34/0.33/0.33 = 1.00).
 
+The `claim_past_cycle` action targets a stored cycle ID and one configured person. It
+finalises the older claim under the same lock as the live claim window and leaves any open
+cycle untouched.
+
 ## 5. Persistence
 
 `homeassistant.helpers.storage.Store` (`dishwasher_duty.<entry_id>`) holds `total_cycles`, the
@@ -106,15 +110,15 @@ period attributes roll over; a midnight rollover never touches `credits_total`.
 
 `get_statistics(start, end, person?)` (a `SupportsResponse.ONLY` service) returns
 `total_cycles`, `unclaimed_cycles`, `per_person` (participations + credit sum) and a
-chronological `timeline` for the range.
+chronological `timeline` for the range, including each cycle’s `claimed_at` timestamp.
 
 ## 7. Actions and multiple entries
 
 Actions are registered once in `async_setup` (`CONFIG_SCHEMA = config_entry_only_config_schema`)
 and resolve the entry at call time. Every action accepts an optional `config_entry_id`. Without
 it, `claim`/`claim_multiple`/`cancel_claim` go to the entries that know the person,
-`reset_statistics` affects all loaded entries, and `get_statistics` raises `multiple_entries` when
-more than one entry is loaded.
+`reset_statistics` affects all loaded entries, and `get_statistics` and `claim_past_cycle`
+raise `multiple_entries` when more than one entry is loaded.
 
 ## 8. Repairs and diagnostics
 

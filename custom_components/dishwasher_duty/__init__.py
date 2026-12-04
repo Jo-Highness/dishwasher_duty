@@ -24,6 +24,7 @@ import voluptuous as vol
 
 from .const import (
     ATTR_CONFIG_ENTRY_ID,
+    ATTR_CYCLE_ID,
     ATTR_END,
     ATTR_PERSON,
     ATTR_PERSONS,
@@ -34,6 +35,7 @@ from .const import (
     SERVICE_CANCEL_CLAIM,
     SERVICE_CLAIM,
     SERVICE_CLAIM_MULTIPLE,
+    SERVICE_CLAIM_PAST_CYCLE,
     SERVICE_GET_STATISTICS,
     SERVICE_RESET_STATISTICS,
 )
@@ -51,6 +53,9 @@ _ENTRY_FIELD = {vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string}
 CLAIM_SCHEMA = vol.Schema({vol.Required(ATTR_PERSON): cv.string, **_ENTRY_FIELD})
 CLAIM_MULTIPLE_SCHEMA = vol.Schema(
     {vol.Required(ATTR_PERSONS): vol.All(cv.ensure_list, [cv.string]), **_ENTRY_FIELD}
+)
+CLAIM_PAST_CYCLE_SCHEMA = vol.Schema(
+    {vol.Required(ATTR_CYCLE_ID): cv.string, vol.Required(ATTR_PERSON): cv.string, **_ENTRY_FIELD}
 )
 CANCEL_SCHEMA = vol.Schema({vol.Required(ATTR_PERSON): cv.string, **_ENTRY_FIELD})
 GET_STATS_SCHEMA = vol.Schema(
@@ -183,6 +188,16 @@ def _async_register_services(hass: HomeAssistant) -> None:
     async def _handle_claim_multiple(call: ServiceCall) -> None:
         await _dispatch_claim(hass, call, call.data[ATTR_PERSONS])
 
+    async def _handle_claim_past_cycle(call: ServiceCall) -> None:
+        # Cycle IDs are local to an entry, including entries that are unloaded.
+        if (
+            not call.data.get(ATTR_CONFIG_ENTRY_ID)
+            and len(hass.config_entries.async_entries(DOMAIN)) > 1
+        ):
+            raise _error("multiple_entries")
+        coordinator = _single_coordinator(hass, call)
+        await coordinator.async_claim_past_cycle(call.data[ATTR_CYCLE_ID], call.data[ATTR_PERSON])
+
     async def _handle_cancel(call: ServiceCall) -> None:
         person = call.data[ATTR_PERSON]
         coordinators = [c for c in _coordinators_for_call(hass, call) if c.knows_person(person)]
@@ -217,6 +232,12 @@ def _async_register_services(hass: HomeAssistant) -> None:
         SERVICE_CLAIM_MULTIPLE,
         _handle_claim_multiple,
         schema=CLAIM_MULTIPLE_SCHEMA,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_CLAIM_PAST_CYCLE,
+        _handle_claim_past_cycle,
+        schema=CLAIM_PAST_CYCLE_SCHEMA,
     )
     hass.services.async_register(DOMAIN, SERVICE_CANCEL_CLAIM, _handle_cancel, schema=CANCEL_SCHEMA)
     hass.services.async_register(

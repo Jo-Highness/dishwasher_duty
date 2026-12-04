@@ -353,8 +353,11 @@ class DishwasherDutyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def _current_cycle(self) -> dict | None:
         if self._current_cycle_id is None:
             return None
+        return self._find_cycle(self._current_cycle_id)
+
+    def _find_cycle(self, cycle_id: str) -> dict | None:
         for cycle in reversed(self.cycles):
-            if cycle["cycle_id"] == self._current_cycle_id:
+            if cycle["cycle_id"] == cycle_id:
                 return cycle
         return None
 
@@ -399,6 +402,28 @@ class DishwasherDutyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._save()
         self.async_set_updated_data(self._snapshot())
 
+    async def async_claim_past_cycle(self, cycle_id: str, person: str) -> None:
+        """Assign a previously closed, unclaimed cycle to a configured person."""
+        person = self._normalize_person(person)
+        title = self.config_entry.title
+        async with self._lock:
+            if person not in self.persons:
+                raise _validation_error("person_not_authorised", person=person, title=title)
+            cycle = self._find_cycle(cycle_id)
+            if cycle is None:
+                raise _validation_error("cycle_not_found", cycle_id=cycle_id, title=title)
+            if self._claim_open and cycle_id == self._current_cycle_id:
+                raise _validation_error("cycle_still_open", cycle_id=cycle_id, title=title)
+            if cycle["status"] == STATUS_CLAIMED:
+                if cycle["claimers"] == [person]:
+                    return
+                raise _validation_error("cycle_already_claimed", cycle_id=cycle_id, title=title)
+
+            cycle["claimers"] = [person]
+            self._record_claim_locked(cycle)
+            self._save()
+        self.async_set_updated_data(self._snapshot())
+
     async def async_cancel_claim(self, person: str) -> None:
         """Withdraw a person's claim while the window is still open."""
         person = self._normalize_person(person)
@@ -434,17 +459,20 @@ class DishwasherDutyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def _finalize_locked(self, cycle: dict) -> None:
         """Finalise the open cycle, distributing credit to its claimers."""
         if cycle["claimers"]:
-            cycle["credits"] = distribute_credits(cycle["claimers"])
-            cycle["status"] = STATUS_CLAIMED
-            cycle["claimed_at"] = dt_util.utcnow().isoformat()
-            _LOGGER.info(
-                "%s: cycle %s claimed by %s -> %s",
-                self.config_entry.title,
-                cycle["cycle_id"],
-                cycle["claimers"],
-                cycle["credits"],
-            )
+            self._record_claim_locked(cycle)
         self._close_window_state()
+
+    def _record_claim_locked(self, cycle: dict) -> None:
+        cycle["credits"] = distribute_credits(cycle["claimers"])
+        cycle["status"] = STATUS_CLAIMED
+        cycle["claimed_at"] = dt_util.utcnow().isoformat()
+        _LOGGER.info(
+            "%s: cycle %s claimed by %s -> %s",
+            self.config_entry.title,
+            cycle["cycle_id"],
+            cycle["claimers"],
+            cycle["credits"],
+        )
 
     def _close_window_state(self) -> None:
         self._claim_open = False
@@ -582,6 +610,7 @@ class DishwasherDutyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 {
                     "cycle_id": cycle["cycle_id"],
                     "finished_timestamp": ts_raw,
+                    "claimed_at": cycle.get("claimed_at"),
                     "claimers": list(cycle.get("claimers", [])),
                     "credits": dict(cycle.get("credits", {})),
                     "status": cycle.get("status"),
@@ -658,10 +687,12 @@ class DishwasherDutyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         }
 
     def _last_claim_credits(self) -> dict:
-        for cycle in reversed(self.cycles):
-            if cycle.get("status") == STATUS_CLAIMED:
-                return dict(cycle.get("credits", {}))
-        return {}
+        latest_claim = max(
+            (cycle for cycle in reversed(self.cycles) if cycle.get("status") == STATUS_CLAIMED),
+            key=lambda cycle: cycle.get("claimed_at") or cycle.get("finished_timestamp") or "",
+            default=None,
+        )
+        return dict(latest_claim.get("credits", {})) if latest_claim is not None else {}
 
 
 def _ignored(value: str | None) -> bool:
