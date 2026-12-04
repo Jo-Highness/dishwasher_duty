@@ -117,8 +117,9 @@ chronological `timeline` for the range, including each cycle’s `claimed_at` ti
 Actions are registered once in `async_setup` (`CONFIG_SCHEMA = config_entry_only_config_schema`)
 and resolve the entry at call time. Every action accepts an optional `config_entry_id`. Without
 it, `claim`/`claim_multiple`/`cancel_claim` go to the entries that know the person,
-`reset_statistics` affects all loaded entries, and `get_statistics` and `claim_past_cycle`
-raise `multiple_entries` when more than one entry is loaded.
+`reset_statistics` affects all loaded entries, and `get_statistics` raises `multiple_entries`
+when more than one entry is loaded. `claim_past_cycle` requires a dishwasher ID when several
+entries are configured, even when only one is loaded.
 
 ## 8. Repairs and diagnostics
 
