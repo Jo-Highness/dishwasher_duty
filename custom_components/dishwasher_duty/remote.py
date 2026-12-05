@@ -45,7 +45,7 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 REQUEST_TIMEOUT = ClientTimeout(total=5)
-POLL_INTERVAL = timedelta(seconds=30)
+POLL_INTERVAL = timedelta(seconds=5)
 CONF_REMOTE = "remote"
 DATA_REMOTE = f"{DOMAIN}.remote"
 UNAVAILABLE = "Remote Dishwasher Duty is unavailable"

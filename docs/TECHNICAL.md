@@ -169,7 +169,7 @@ the client credit sensors' daily, weekly, monthly and yearly totals.
 The client uses the selected entry to keep the device and entities available
 for discovery, even during an outage. It adds no appliance listener and never
 opens its Dishwasher Duty storage file. Existing local history remains on disk.
-The client polls every 30 seconds and fetches fresh authoritative data on service
+The client polls every 5 seconds and fetches fresh authoritative data on service
 calls. It marks remote entities unavailable when it cannot read authoritative
 data. A failed or ambiguous post is reported to the caller and is never
 automatically repeated.

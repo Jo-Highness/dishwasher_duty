@@ -134,7 +134,7 @@ async def remote_api(aiohttp_server):
     app = web.Application()
     app.router.add_get(f"/api/states/{REMOTE_CLAIMABLE}", api.state)
     app.router.add_post(f"{DUTY_ROOT}{{service}}", api.action)
-    server = await aiohttp_server(app)
+    server = await aiohttp_server(app, access_log=None)
     return api, str(server.make_url("/"))
 
 
@@ -282,7 +282,27 @@ async def test_remote_starts_unavailable_and_recovers_by_polling(hass, freezer, 
     assert api.writes == []
 
     api.available = True
-    freezer.tick(31)
+    freezer.tick(6)
     async_fire_time_changed(hass)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert hass.states.get(LOCAL_CLAIMABLE).state == "on"
+
+
+async def test_remote_displays_authority_claim_after_five_second_poll(hass, freezer, remote_api):
+    api, origin = remote_api
+    await setup_remote(hass, origin)
+    assert hass.states.get(LOCAL_CLAIMABLE).state == "on"
+    assert hass.states.get(LOCAL_ALICE).state == "0.0"
+
+    api.current = None
+    api.timeline[-1].update(
+        status="claimed",
+        claimers=["person.home_alice"],
+        credits={"person.home_alice": 1.0},
+        claimed_at=dt_util.utcnow().isoformat(),
+    )
+    freezer.tick(6)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert hass.states.get(LOCAL_CLAIMABLE).state == "off"
+    assert hass.states.get(LOCAL_ALICE).state == "1.0"
