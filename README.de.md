@@ -91,6 +91,12 @@ dem ersten Claim beitreten; die 1,0 wird dann geteilt.
 `custom_components/dishwasher_duty/` nach `<config>/custom_components/` kopieren und Home
 Assistant neu starten.
 
+## Gemeinsame Historie für zwei Home-Assistant-Instanzen
+
+Eine Instanz erfasst die Spülgänge und speichert die Historie. Eine zweite
+Instanz, etwa ein Wandtablet, kann dieselbe Statistik anzeigen und das
+Ausräumen einem bestimmten Spülgang zuordnen. Siehe [Einrichtung des Remote-Clients](docs/TECHNICAL.md#remote-dishwasher-duty-client).
+
 ## Einrichtung
 
 Die Einrichtung hat zwei Schritte; beide lassen sich später über **Konfigurieren** am Eintrag

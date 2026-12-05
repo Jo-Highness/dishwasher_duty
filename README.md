@@ -86,6 +86,12 @@ the 1.0 is split among them.
 Copy `custom_components/dishwasher_duty/` into `<config>/custom_components/` and restart Home
 Assistant.
 
+## Shared history across two Home Assistant instances
+
+One instance tracks the dishwasher and keeps the history. A second instance,
+such as a wall tablet, can display the same statistics and submit assignments
+for a specific cycle. See [remote client setup](docs/TECHNICAL.md#remote-dishwasher-duty-client).
+
 ## Configuration
 
 Setup has two steps; both can be changed later via the entry's **Configure** button.
