@@ -2,6 +2,12 @@ claim:
   name: Claim
   description: Claim the currently open cycle for one person.
   fields:
+    cycle_id:
+      name: Cycle ID
+      description: Exact open cycle ID. Required in remote mode.
+      required: false
+      selector:
+        text:
     person:
       name: Person
       description: Person entity ID (person.mia), its slug (mia) or display name (Mia).

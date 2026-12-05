@@ -93,6 +93,84 @@ def _validation_error(key: str, **placeholders: str) -> ServiceValidationError:
     )
 
 
+def normalize_person(hass: HomeAssistant, persons: list[str], person: str) -> str:
+    """Resolve a person reference to a configured entity id.
+
+    Accepts the configured entity id (``person.mia``), its object-id slug
+    (``mia`` / ``Mia``, case-insensitive) or the person's display name
+    (``Mia``). Returns the input unchanged if nothing matches.
+    """
+    if person in persons:
+        return person
+    needle = person.strip().casefold()
+    for configured in persons:
+        if (
+            configured.casefold() == needle
+            or person_key(configured).casefold() == needle
+            or configured.casefold() == f"person.{needle}"
+        ):
+            return configured
+        state = hass.states.get(configured)
+        if state is not None and (state.name or "").casefold() == needle:
+            return configured
+    return person
+
+
+def _period_starts(now_local: datetime) -> dict[str, date]:
+    today = now_local.date()
+    return {
+        "today": today,
+        "week": today - timedelta(days=today.weekday()),
+        "month": today.replace(day=1),
+        "year": today.replace(month=1, day=1),
+    }
+
+
+def calculate_person_stats(cycles: list[dict], person: str) -> dict[str, Any]:
+    """Aggregate credit statistics for one person across all cycles."""
+    now_local = dt_util.now()
+    starts = _period_starts(now_local)
+    totals: dict[str, Any] = {
+        "credits_total": 0.0,
+        "credits_today": 0.0,
+        "credits_this_week": 0.0,
+        "credits_this_month": 0.0,
+        "credits_this_year": 0.0,
+        "claims_count_total": 0,
+        "last_claim": None,
+    }
+    for cycle in cycles:
+        credit = cycle.get("credits", {}).get(person)
+        if not credit:
+            continue
+        totals["credits_total"] += credit
+        totals["claims_count_total"] += 1
+        claimed_at = cycle.get("claimed_at") or cycle.get("finished_timestamp")
+        ts = dt_util.parse_datetime(claimed_at) if claimed_at else None
+        if ts is None:
+            continue
+        local = dt_util.as_local(ts)
+        if totals["last_claim"] is None or claimed_at > totals["last_claim"]:
+            totals["last_claim"] = claimed_at
+        if local.date() >= starts["today"]:
+            totals["credits_today"] += credit
+        if local.date() >= starts["week"]:
+            totals["credits_this_week"] += credit
+        if local.date() >= starts["month"]:
+            totals["credits_this_month"] += credit
+        if local.date() >= starts["year"]:
+            totals["credits_this_year"] += credit
+    for key in (
+        "credits_total",
+        "credits_today",
+        "credits_this_week",
+        "credits_this_month",
+        "credits_this_year",
+    ):
+        totals[key] = round(totals[key], 2)
+    return totals
+
+
 class DishwasherDutyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Track the dishwasher and manage cycle claims."""
 
@@ -510,80 +588,10 @@ class DishwasherDutyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     # Statistics
     # ------------------------------------------------------------------
     def _normalize_person(self, person: str) -> str:
-        """Resolve a person reference to a configured entity id.
-
-        Accepts the configured entity id (``person.mia``), its object-id slug
-        (``mia`` / ``Mia``, case-insensitive) or the person's display name
-        (``Mia``). Returns the input unchanged if nothing matches.
-        """
-        if person in self.persons:
-            return person
-        needle = person.strip().casefold()
-        for configured in self.persons:
-            if (
-                configured.casefold() == needle
-                or person_key(configured).casefold() == needle
-                or configured.casefold() == f"person.{needle}"
-            ):
-                return configured
-            state = self.hass.states.get(configured)
-            if state is not None and (state.name or "").casefold() == needle:
-                return configured
-        return person
-
-    @staticmethod
-    def _period_starts(now_local: datetime) -> dict[str, date]:
-        today = now_local.date()
-        return {
-            "today": today,
-            "week": today - timedelta(days=today.weekday()),
-            "month": today.replace(day=1),
-            "year": today.replace(month=1, day=1),
-        }
+        return normalize_person(self.hass, self.persons, person)
 
     def person_stats(self, person: str) -> dict[str, Any]:
-        """Aggregate credit statistics for one person across all cycles."""
-        now_local = dt_util.now()
-        starts = self._period_starts(now_local)
-        totals: dict[str, Any] = {
-            "credits_total": 0.0,
-            "credits_today": 0.0,
-            "credits_this_week": 0.0,
-            "credits_this_month": 0.0,
-            "credits_this_year": 0.0,
-            "claims_count_total": 0,
-            "last_claim": None,
-        }
-        for cycle in self.cycles:
-            credit = cycle.get("credits", {}).get(person)
-            if not credit:
-                continue
-            totals["credits_total"] += credit
-            totals["claims_count_total"] += 1
-            claimed_at = cycle.get("claimed_at") or cycle.get("finished_timestamp")
-            ts = dt_util.parse_datetime(claimed_at) if claimed_at else None
-            if ts is None:
-                continue
-            local = dt_util.as_local(ts)
-            if totals["last_claim"] is None or claimed_at > totals["last_claim"]:
-                totals["last_claim"] = claimed_at
-            if local.date() >= starts["today"]:
-                totals["credits_today"] += credit
-            if local.date() >= starts["week"]:
-                totals["credits_this_week"] += credit
-            if local.date() >= starts["month"]:
-                totals["credits_this_month"] += credit
-            if local.date() >= starts["year"]:
-                totals["credits_this_year"] += credit
-        for key in (
-            "credits_total",
-            "credits_today",
-            "credits_this_week",
-            "credits_this_month",
-            "credits_this_year",
-        ):
-            totals[key] = round(totals[key], 2)
-        return totals
+        return calculate_person_stats(self.cycles, person)
 
     def get_statistics(
         self, start: datetime | None, end: datetime | None, person: str | None

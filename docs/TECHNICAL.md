@@ -136,3 +136,47 @@ differ (case-insensitively). The value fields are `SelectSelector`s filled from 
 sensor's `options` attribute with `custom_value` allowed. `manifest.json`:
 `config_flow: true`, `iot_class: "calculated"`, `integration_type: "service"`,
 `after_dependencies: ["person"]`. Norwegian uses the canonical HA code `nb`.
+
+## Remote Dishwasher Duty client
+
+One Home Assistant owns the appliance tracking and claim history. A second Home
+Assistant can reuse its existing Dishwasher Duty config entry to display and
+claim that authority's cycles. The authority needs a version that exposes
+`cycle_id` on its claimable binary sensor and validates it for the `claim`
+action.
+
+On the client, keep the existing entry enabled to preserve its device, entity
+IDs, and configured persons. Add this to its private Home Assistant configuration
+and restart. Put the authority's token in the client's private `secrets.yaml`.
+
+```yaml
+dishwasher_duty:
+  remote:
+    local_entry_id: 01LOCALDUTYENTRY
+    url: https://authoritative-ha.example.org
+    token: !secret dishwasher_duty_remote_token
+    config_entry_id: 01REMOTEDUTYENTRY
+    claimable_entity: binary_sensor.dishwasher_duty_claimable
+    person_aliases:
+      person.tablet_alex: person.alex
+```
+
+The optional aliases map existing local person entity IDs to the IDs configured
+on the authority. Use HTTPS on any network that does not already protect the
+connection. Both Home Assistant instances should use the same time zone for
+the client credit sensors' daily, weekly, monthly and yearly totals.
+
+The client uses the selected entry to keep the device and entities available
+for discovery, even during an outage. It adds no appliance listener and never
+opens its Dishwasher Duty storage file. Existing local history remains on disk.
+The client polls every 30 seconds and fetches fresh authoritative data on service
+calls. It marks remote entities unavailable when it cannot read authoritative
+data. A failed or ambiguous post is reported to the caller and is never
+automatically repeated.
+
+Use `dishwasher_duty.claim` with the intended `cycle_id` and person on the
+client. Use `dishwasher_duty.claim_past_cycle` for a closed cycle. The client
+rejects `claim_multiple`, `cancel_claim` and `reset_statistics`. Existing
+per-person button entities retain their IDs but cannot submit an exact cycle ID,
+so use the services to claim remotely. Local configuration choices for appliance
+states and co-claiming apply on the authority.
