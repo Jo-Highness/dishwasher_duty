@@ -142,6 +142,47 @@ async def test_claim_service_end_to_end(hass):
     assert response["unclaimed_cycles"] == 0
 
 
+async def test_exact_claim_rejects_a_stale_cycle_without_crediting_the_newer_cycle(hass, freezer):
+    entry = await setup_integration(hass, allow_co_claim=False)
+    claimable_id = "binary_sensor.dishwasher_duty_claimable"
+    assert hass.states.get(claimable_id).attributes.get("cycle_id") is None
+    await _run_cycle(hass)
+    freezer.tick(3600)
+    await _run_cycle(hass)
+    before = await hass.services.async_call(
+        DOMAIN, SERVICE_GET_STATISTICS, {}, blocking=True, return_response=True
+    )
+    older, newer = before["timeline"]
+
+    with pytest.raises(ServiceValidationError) as exc:
+        await hass.services.async_call(
+            DOMAIN,
+            SERVICE_CLAIM,
+            {"person": "alice", "cycle_id": older["cycle_id"]},
+            blocking=True,
+        )
+    assert exc.value.translation_key == "cycle_not_open"
+    after = await hass.services.async_call(
+        DOMAIN, SERVICE_GET_STATISTICS, {}, blocking=True, return_response=True
+    )
+    assert after == before
+    claimable = hass.states.get(claimable_id)
+    assert claimable.state == "on"
+    assert claimable.attributes["cycle_id"] == newer["cycle_id"]
+    assert claimable.attributes["claim_open_since"] == newer["finished_timestamp"]
+
+    await hass.services.async_call(
+        DOMAIN,
+        SERVICE_CLAIM,
+        {"person": "alice", "cycle_id": claimable.attributes["cycle_id"]},
+        blocking=True,
+    )
+    assert entry.runtime_data.person_stats("person.alice")["credits_total"] == 1.0
+    claimable = hass.states.get(claimable_id)
+    assert claimable.state == "off"
+    assert claimable.attributes["cycle_id"] is None
+
+
 async def test_claim_past_cycle_keeps_newer_cycle_open_and_survives_reload(
     hass, hass_storage, freezer
 ):
@@ -208,6 +249,31 @@ async def test_latest_claim_credits_follow_claim_time_for_past_cycles(hass, free
     )
     total = hass.states.get("sensor.dishwasher_duty_total_cycles")
     assert total.attributes["last_claim_credits"] == {"person.alice": 1.0}
+
+
+async def test_last_claim_at_updates_for_two_historical_claims_with_the_same_credits(hass, freezer):
+    await setup_integration(hass)
+    for _ in range(2):
+        await _run_cycle(hass)
+    hass.states.async_set(SENSOR, "run")
+    await hass.async_block_till_done()
+    response = await hass.services.async_call(
+        DOMAIN, SERVICE_GET_STATISTICS, {}, blocking=True, return_response=True
+    )
+    total_id = "sensor.dishwasher_duty_total_cycles"
+    assert hass.states.get(total_id).attributes["last_claim_at"] is None
+
+    for cycle in response["timeline"]:
+        freezer.tick(60)
+        await hass.services.async_call(
+            DOMAIN,
+            "claim_past_cycle",
+            {"cycle_id": cycle["cycle_id"], "person": "alice"},
+            blocking=True,
+        )
+        attributes = hass.states.get(total_id).attributes
+        assert attributes["last_claim_credits"] == {"person.alice": 1.0}
+        assert attributes["last_claim_at"] == dt_util.utcnow().isoformat()
 
 
 async def test_claim_past_cycle_rejects_invalid_assignments(hass):
@@ -476,6 +542,26 @@ async def test_claim_past_cycle_targets_only_the_selected_dishwasher(hass, freez
     await hass.services.async_call(
         DOMAIN, "claim_past_cycle", {**payload, "config_entry_id": second.entry_id}, blocking=True
     )
+    assert first.runtime_data.person_stats("person.alice")["credits_total"] == 0.0
+    assert second.runtime_data.person_stats("person.alice")["credits_total"] == 1.0
+
+
+async def test_exact_claim_selects_one_dishwasher_when_cycle_ids_match(hass, freezer):
+    first, second = await _two_entries(hass)
+    for sensor in (SENSOR, OTHER_SENSOR):
+        await _run_cycle(hass, sensor)
+    cycle_id = first.runtime_data.cycles[0]["cycle_id"]
+    assert second.runtime_data.cycles[0]["cycle_id"] == cycle_id
+
+    payload = {"cycle_id": cycle_id, "person": "alice"}
+    with pytest.raises(ServiceValidationError) as exc:
+        await hass.services.async_call(DOMAIN, SERVICE_CLAIM, payload, blocking=True)
+    assert exc.value.translation_key == "multiple_entries"
+
+    await hass.services.async_call(
+        DOMAIN, SERVICE_CLAIM, {**payload, "config_entry_id": second.entry_id}, blocking=True
+    )
+    assert first.runtime_data.claim_open
     assert first.runtime_data.person_stats("person.alice")["credits_total"] == 0.0
     assert second.runtime_data.person_stats("person.alice")["credits_total"] == 1.0
 

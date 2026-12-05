@@ -26,6 +26,7 @@ from .const import (
     ATTR_CURRENT_CYCLE_CLAIMED_BY,
     ATTR_CYCLE_ID,
     ATTR_END,
+    ATTR_LAST_CLAIM_AT,
     ATTR_LAST_CLAIM_CREDITS,
     ATTR_LAST_CYCLE_FINISHED,
     ATTR_PERSON,
@@ -246,6 +247,7 @@ class RemoteDishwasherDutyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 ATTR_CLAIM_OPEN_SINCE: attributes.get(ATTR_CLAIM_OPEN_SINCE),
                 ATTR_CO_CLAIM_WINDOW_UNTIL: attributes.get(ATTR_CO_CLAIM_WINDOW_UNTIL),
                 ATTR_LAST_CYCLE_FINISHED: latest["finished_timestamp"] if latest else None,
+                ATTR_LAST_CLAIM_AT: latest_claim["claimed_at"] if latest_claim else None,
                 ATTR_LAST_CLAIM_CREDITS: latest_claim["credits"] if latest_claim else {},
             }
         except (AttributeError, KeyError, TypeError, ValueError):

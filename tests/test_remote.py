@@ -180,6 +180,7 @@ async def test_remote_preserves_registry_and_ignores_local_appliance(
     _, origin = remote_api
     entry = await setup_remote(hass, origin)
     assert hass.states.get(LOCAL_CLAIMABLE).state == "on"
+    assert hass.states.get(LOCAL_CLAIMABLE).attributes["cycle_id"] == CYCLE2
     assert hass.states.get("sensor.dishwasher_duty_total_cycles").state == "2"
     assert hass.states.get(LOCAL_ALICE).state == "0.0"
     devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
@@ -218,6 +219,10 @@ async def test_exact_remote_claims_refresh_credits_and_keep_tablet_aliases(hass,
     await call(hass, "claim", {"person": "alice", "cycle_id": CYCLE3})
     assert hass.states.get(LOCAL_CLAIMABLE).state == "off"
     assert hass.states.get(LOCAL_ALICE).state == "2.0"
+    assert (
+        hass.states.get("sensor.dishwasher_duty_total_cycles").attributes["last_claim_at"]
+        == api.timeline[-1]["claimed_at"]
+    )
     assert api.writes == [
         (
             "claim_past_cycle",

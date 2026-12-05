@@ -128,6 +128,9 @@
     "cycle_not_found": {
       "message": "{title}: No cycle with ID {cycle_id} exists."
     },
+    "cycle_not_open": {
+      "message": "{title}: The open cycle has changed. Cycle {cycle_id} could not be claimed."
+    },
     "cycle_still_open": {
       "message": "{title}: Cycle {cycle_id} is still open. Use the regular claim action."
     },
@@ -150,9 +153,13 @@
           "name": "Person",
           "description": "Person entity ID (person.mia), its slug (mia) or display name (Mia)."
         },
+        "cycle_id": {
+          "name": "Cycle ID",
+          "description": "Cycle ID from the Claimable sensor. The claim requires this cycle to be open."
+        },
         "config_entry_id": {
           "name": "Dishwasher",
-          "description": "Optional - the Dishwasher Duty entry to use. Required for statistics when several dishwashers are set up."
+          "description": "Required when a cycle ID is supplied and several dishwashers are set up."
         }
       }
     },
