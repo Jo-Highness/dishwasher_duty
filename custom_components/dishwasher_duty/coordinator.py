@@ -28,6 +28,9 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    ATTR_CYCLE_ID,
+    ATTR_LAST_CLAIM_AT,
+    ATTR_LAST_CLAIM_CREDITS,
     CONF_ALLOW_CO_CLAIM,
     CONF_CO_CLAIM_WINDOW,
     CONF_DEBOUNCE,
@@ -365,17 +368,23 @@ class DishwasherDutyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Return True if ``person`` resolves to a configured person."""
         return self._normalize_person(person) in self.persons
 
-    async def async_claim(self, person: str) -> None:
+    async def async_claim(self, person: str, *, cycle_id: str | None = None) -> None:
         """Claim the open cycle for a single person."""
-        await self.async_claim_multiple([person])
+        await self.async_claim_multiple([person], cycle_id=cycle_id)
 
-    async def async_claim_multiple(self, persons: list[str]) -> None:
+    async def async_claim_multiple(
+        self, persons: list[str], *, cycle_id: str | None = None
+    ) -> None:
         """Claim the open cycle for one or more people."""
         normalized = [self._normalize_person(p) for p in persons]
         async with self._lock:
             cycle = self._current_cycle()
             if not self._claim_open or cycle is None:
                 raise _validation_error("no_open_cycle", title=self.config_entry.title)
+            if cycle_id is not None and cycle[ATTR_CYCLE_ID] != cycle_id:
+                raise _validation_error(
+                    "cycle_not_open", cycle_id=cycle_id, title=self.config_entry.title
+                )
 
             for person in normalized:
                 if person not in self.persons:
@@ -672,9 +681,11 @@ class DishwasherDutyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def _snapshot(self) -> dict[str, Any]:
         cycle = self._current_cycle()
         claimers = list(cycle["claimers"]) if cycle else []
+        latest_claim = self._latest_claim()
         return {
             "total_cycles": self.total_cycles,
             "claim_open": self._claim_open,
+            ATTR_CYCLE_ID: cycle[ATTR_CYCLE_ID] if self._claim_open and cycle else None,
             "current_claimers": claimers,
             # Kept for backwards compatibility - same value as current_claimers.
             "current_cycle_claimed_by": list(claimers),
@@ -683,16 +694,20 @@ class DishwasherDutyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self._co_claim_until.isoformat() if self._co_claim_until else None
             ),
             "last_cycle_finished": (self.cycles[-1]["finished_timestamp"] if self.cycles else None),
-            "last_claim_credits": self._last_claim_credits(),
+            ATTR_LAST_CLAIM_AT: (
+                latest_claim.get("claimed_at") or latest_claim.get("finished_timestamp")
+                if latest_claim is not None
+                else None
+            ),
+            ATTR_LAST_CLAIM_CREDITS: dict(latest_claim.get("credits", {})) if latest_claim else {},
         }
 
-    def _last_claim_credits(self) -> dict:
-        latest_claim = max(
+    def _latest_claim(self) -> dict | None:
+        return max(
             (cycle for cycle in reversed(self.cycles) if cycle.get("status") == STATUS_CLAIMED),
             key=lambda cycle: cycle.get("claimed_at") or cycle.get("finished_timestamp") or "",
             default=None,
         )
-        return dict(latest_claim.get("credits", {})) if latest_claim is not None else {}
 
 
 def _ignored(value: str | None) -> bool:

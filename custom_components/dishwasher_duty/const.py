@@ -60,6 +60,7 @@ ISSUE_SOURCE_SENSOR_MISSING = "source_sensor_missing"
 # --- Entity attribute keys -------------------------------------------------
 ATTR_LAST_CYCLE_FINISHED = "last_cycle_finished"
 ATTR_CURRENT_CYCLE_CLAIMED_BY = "current_cycle_claimed_by"
+ATTR_LAST_CLAIM_AT = "last_claim_at"
 ATTR_LAST_CLAIM_CREDITS = "last_claim_credits"
 
 ATTR_CLAIM_OPEN_SINCE = "claim_open_since"

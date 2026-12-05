@@ -50,7 +50,9 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 type DishwasherDutyConfigEntry = ConfigEntry[DishwasherDutyCoordinator]
 
 _ENTRY_FIELD = {vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string}
-CLAIM_SCHEMA = vol.Schema({vol.Required(ATTR_PERSON): cv.string, **_ENTRY_FIELD})
+CLAIM_SCHEMA = vol.Schema(
+    {vol.Required(ATTR_PERSON): cv.string, vol.Optional(ATTR_CYCLE_ID): cv.string, **_ENTRY_FIELD}
+)
 CLAIM_MULTIPLE_SCHEMA = vol.Schema(
     {vol.Required(ATTR_PERSONS): vol.All(cv.ensure_list, [cv.string]), **_ENTRY_FIELD}
 )
@@ -181,21 +183,33 @@ def _single_coordinator(hass: HomeAssistant, call: ServiceCall) -> DishwasherDut
     return coordinators[0]
 
 
+def _coordinator_for_cycle_call(
+    hass: HomeAssistant, call: ServiceCall
+) -> DishwasherDutyCoordinator:
+    # Cycle IDs are local to an entry, including entries that are unloaded.
+    if (
+        not call.data.get(ATTR_CONFIG_ENTRY_ID)
+        and len(hass.config_entries.async_entries(DOMAIN)) > 1
+    ):
+        raise _error("multiple_entries")
+    return _single_coordinator(hass, call)
+
+
 def _async_register_services(hass: HomeAssistant) -> None:
     async def _handle_claim(call: ServiceCall) -> None:
-        await _dispatch_claim(hass, call, [call.data[ATTR_PERSON]])
+        person = call.data[ATTR_PERSON]
+        cycle_id = call.data.get(ATTR_CYCLE_ID)
+        if cycle_id is not None:
+            coordinator = _coordinator_for_cycle_call(hass, call)
+            await coordinator.async_claim(person, cycle_id=cycle_id)
+        else:
+            await _dispatch_claim(hass, call, [person])
 
     async def _handle_claim_multiple(call: ServiceCall) -> None:
         await _dispatch_claim(hass, call, call.data[ATTR_PERSONS])
 
     async def _handle_claim_past_cycle(call: ServiceCall) -> None:
-        # Cycle IDs are local to an entry, including entries that are unloaded.
-        if (
-            not call.data.get(ATTR_CONFIG_ENTRY_ID)
-            and len(hass.config_entries.async_entries(DOMAIN)) > 1
-        ):
-            raise _error("multiple_entries")
-        coordinator = _single_coordinator(hass, call)
+        coordinator = _coordinator_for_cycle_call(hass, call)
         await coordinator.async_claim_past_cycle(call.data[ATTR_CYCLE_ID], call.data[ATTR_PERSON])
 
     async def _handle_cancel(call: ServiceCall) -> None:
