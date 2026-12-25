@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from homeassistant.components.button import ButtonEntity
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import DishwasherDutyConfigEntry
-from .coordinator import DishwasherDutyCoordinator
+from .coordinator import DishwasherDutyCoordinator, person_key
 from .entity import DishwasherDutyPersonEntity
 
 PARALLEL_UPDATES = 0
@@ -29,7 +30,9 @@ class ClaimButton(DishwasherDutyPersonEntity, ButtonEntity):
     _attr_translation_key = "claim"
 
     def __init__(self, coordinator: DishwasherDutyCoordinator, person: str) -> None:
-        super().__init__(coordinator, "claim", person)
+        super().__init__(
+            coordinator, Platform.BUTTON, "claim", person, f"claim_{person_key(person)}"
+        )
 
     async def async_press(self) -> None:
         await self.coordinator.async_claim(self._person)

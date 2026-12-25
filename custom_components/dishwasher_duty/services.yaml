@@ -65,6 +65,37 @@ cancel_claim:
         config_entry:
           integration: dishwasher_duty
 
+assign_cycle:
+  name: Correct a cycle
+  description: >-
+    Set who unloaded a past cycle (default: the latest one). Replaces previous
+    claims; without persons the cycle becomes unclaimed.
+  fields:
+    persons:
+      name: Persons
+      description: Who unloaded it. Leave empty for "nobody".
+      required: false
+      example: "[person.mia, person.ben]"
+      selector:
+        entity:
+          domain: person
+          multiple: true
+    cycle_id:
+      name: Cycle ID
+      description: Optional - ID from the timeline of get_statistics. Omit for the latest cycle.
+      required: false
+      selector:
+        text:
+    config_entry_id:
+      name: Dishwasher
+      description: >-
+        Optional - the Dishwasher Duty entry to use. Required when several
+        dishwashers are set up.
+      required: false
+      selector:
+        config_entry:
+          integration: dishwasher_duty
+
 get_statistics:
   name: Get statistics
   description: Return structured unload statistics for a time range (service response).

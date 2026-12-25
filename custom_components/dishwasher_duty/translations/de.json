@@ -86,12 +86,12 @@
   "entity": {
     "binary_sensor": {
       "claimable": {
-        "name": "Claimbar"
+        "name": "Wartet aufs Ausräumen"
       }
     },
     "button": {
       "claim": {
-        "name": "{person} claimen"
+        "name": "{person} hat ausgeräumt"
       }
     },
     "sensor": {
@@ -100,6 +100,9 @@
       },
       "total_cycles": {
         "name": "Zyklen gesamt"
+      },
+      "next_up": {
+        "name": "Als Nächstes dran"
       }
     }
   },
@@ -124,6 +127,9 @@
     },
     "multiple_entries": {
       "message": "Es sind mehrere Dishwasher-Duty-Einträge eingerichtet - wähle einen über das Feld config_entry_id."
+    },
+    "cycle_not_found": {
+      "message": "{title}: Diesen Zyklus gibt es (noch) nicht."
     }
   },
   "issues": {
@@ -168,6 +174,24 @@
         "person": {
           "name": "Person",
           "description": "Person-Entitäts-ID (person.mia), deren Slug (mia) oder Anzeigename (Mia)."
+        },
+        "config_entry_id": {
+          "name": "Spülmaschine",
+          "description": "Optional - der zu verwendende Dishwasher-Duty-Eintrag. Für die Statistik erforderlich, wenn mehrere Spülmaschinen eingerichtet sind."
+        }
+      }
+    },
+    "assign_cycle": {
+      "name": "Zyklus korrigieren",
+      "description": "Legt nachträglich fest, wer ausgeräumt hat (Standard: letzter Zyklus). Ersetzt bisherige Einträge; ohne Personen gilt der Zyklus als nicht eingetragen.",
+      "fields": {
+        "persons": {
+          "name": "Personen",
+          "description": "Wer ausgeräumt hat. Leer lassen für „niemand“."
+        },
+        "cycle_id": {
+          "name": "Zyklus-ID",
+          "description": "Optional - ID aus der Zeitleiste von get_statistics. Weglassen für den letzten Zyklus."
         },
         "config_entry_id": {
           "name": "Spülmaschine",

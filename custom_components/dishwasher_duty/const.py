@@ -39,18 +39,24 @@ STORAGE_KEY_PREFIX = f"{DOMAIN}."
 STATUS_UNCLAIMED = "unclaimed"
 STATUS_CLAIMED = "claimed"
 
+# --- Whose turn is it ------------------------------------------------------
+# Rolling window, so nobody starts from zero on the first of a month.
+TURN_WINDOW_DAYS = 30
+
 # --- Services --------------------------------------------------------------
 SERVICE_CLAIM = "claim"
 SERVICE_CLAIM_MULTIPLE = "claim_multiple"
 SERVICE_CANCEL_CLAIM = "cancel_claim"
 SERVICE_GET_STATISTICS = "get_statistics"
 SERVICE_RESET_STATISTICS = "reset_statistics"
+SERVICE_ASSIGN_CYCLE = "assign_cycle"
 
 ATTR_CONFIG_ENTRY_ID = "config_entry_id"
 ATTR_PERSON = "person"
 ATTR_PERSONS = "persons"
 ATTR_START = "start"
 ATTR_END = "end"
+ATTR_CYCLE_ID = "cycle_id"
 
 # --- Repairs ---------------------------------------------------------------
 ISSUE_SOURCE_SENSOR_MISSING = "source_sensor_missing"
@@ -71,3 +77,4 @@ ATTR_CREDITS_THIS_MONTH = "credits_this_month"
 ATTR_CREDITS_THIS_YEAR = "credits_this_year"
 ATTR_CLAIMS_COUNT_TOTAL = "claims_count_total"
 ATTR_LAST_CLAIM = "last_claim"
+ATTR_CREDITS_LAST_30_DAYS = "credits_last_30_days"

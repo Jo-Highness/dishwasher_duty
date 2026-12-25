@@ -23,7 +23,7 @@ custom_components/dishwasher_duty/
 ├── diagnostics.py     # config-entry diagnostics (persons pseudonymised)
 ├── coordinator.py     # DishwasherDutyCoordinator: state machine + claim engine
 ├── entity.py          # CoordinatorEntity base (has_entity_name) + service DeviceInfo
-├── sensor.py          # total_cycles + per-person credit sensors
+├── sensor.py          # total_cycles, next_up + per-person credit sensors
 ├── binary_sensor.py   # claimable
 ├── button.py          # per-person claim buttons
 ├── icons.json         # entity + action icons
@@ -80,6 +80,8 @@ All mutating paths hold a single `asyncio.Lock` (events, claims, the co-claim ti
   cancelled so a fresh first-claim restarts it. Without an open window it raises `no_open_cycle`.
 - Timer callbacks and state events run as entry-bound tasks (`entry.async_create_task`), so they
   are cancelled on unload.
+- `assign_cycle(persons, cycle_id)` replaces claimers and credits of a stored cycle (default: the
+  latest) and keeps `claimed_at` on the day it finished; an open window is closed.
 - `reset_statistics(person)` removes that person's credits/claims; a finalised cycle without any
   remaining claimer becomes `unclaimed` again.
 
@@ -97,7 +99,7 @@ timer for the remaining time.
 
 ## 6. Statistics & Recorder
 
-Per-person sensors expose `credits_total` as state (`state_class total_increasing`, so HA's
+Per-person sensors expose `credits_total` as state (`state_class total` with `last_reset` after `reset_statistics`; corrections may lower the value, so HA's
 long-term statistics can chart credits over time) plus attributes `credits_today /
 credits_this_week / credits_this_month / credits_this_year / claims_count_total / last_claim`.
 Period sums are derived from each cycle's `claimed_at` converted to the HA local timezone, with

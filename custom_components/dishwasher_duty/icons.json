@@ -19,6 +19,9 @@
       },
       "total_cycles": {
         "default": "mdi:dishwasher"
+      },
+      "next_up": {
+        "default": "mdi:account-arrow-right"
       }
     }
   },
@@ -37,6 +40,9 @@
     },
     "reset_statistics": {
       "service": "mdi:delete-sweep"
+    },
+    "assign_cycle": {
+      "service": "mdi:account-edit"
     }
   }
 }

@@ -37,15 +37,19 @@ Gutschrift), Entitäten/Services, persistente Historie + Zeitraum-Statistik.
 - **FR-4 Entitäten:** `sensor.dishwasher_duty_total_cycles` (total_increasing, Attribute last_cycle_finished/
   current_cycle_claimed_by/last_claim_credits); `binary_sensor.dishwasher_duty_claimable` (Attribute
   claim_open_since/co_claim_window_until/current_claimers); je Person `sensor.dishwasher_duty_<person>`
-  (credits_total/today/this_week/this_month/this_year, claims_count_total, last_claim); optional Claim-Buttons.
+  (credits_total/today/this_week/this_month/this_year, claims_count_total, last_claim); optional Claim-Buttons; `sensor.dishwasher_duty_next_up` (wer dran ist: wenigste Gutschriften
+  der letzten 30 Tage, bei Gleichstand am längsten zurückliegender Beitrag). Entity-IDs neuer Einträge sind
+  unabhängig von der Systemsprache.
 - **FR-5 Services:** `claim(person)`, `claim_multiple(persons)`, `cancel_claim(person)`,
-  `get_statistics(start, end[, person])` (supports_response), `reset_statistics([person])`.
+  `get_statistics(start, end[, person])` (supports_response), `reset_statistics([person])`,
+  `assign_cycle([persons][, cycle_id])` (nachträgliche Korrektur; Gutschrift zählt für den Tag des Programmendes).
 - **FR-6 Statistik:** jeder Zyklus als Datensatz (cycle_id, finished_ts, claimers, credits/Person, claimed_at,
   Status); Zeitraum-Auswertung je Person + Gesamt-/Unclaimed-Zahlen + chronologische Liste.
 
 ## 4. Nicht-funktionale Anforderungen
 - **NFR-1 Async/Non-Blocking; HACS/HA-konform** (manifest/hacs.json, nicht-deprecated APIs, hassfest).
-- **NFR-2 Persistenz:** Historie + offener Zyklus überleben HA-Neustart (Store).
+- **NFR-2 Persistenz:** Historie + offener Zyklus überleben HA-Neustart (Store). Endet das Programm, während HA oder der
+  Eintrag neu lädt, zählt der Zyklus beim Start genau einmal.
 - **NFR-3 Robustheit/Concurrency:** Race-Conditions (Events, Co-Claim-Timer, parallele Claims) via
   `asyncio.Lock` je Zyklus; Idempotenz pro Zyklus/Person; Debounce gegen Sensor-Prellen.
 - **NFR-4 Recorder-Kompatibilität:** Per-Person-Sensoren für Long-Term-Statistics/Verlaufsdiagramme geeignet.

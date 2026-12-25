@@ -32,6 +32,7 @@
 ## 5. Οντότητες
 - `binary_sensor.dishwasher_duty_claimable` – «on» όσο είναι διεκδικήσιμο.
 - `sensor.dishwasher_duty_total_cycles` – αριθμός ολοκληρωμένων κύκλων.
+- `sensor.dishwasher_duty_next_up` – ποιος έχει σειρά (λιγότερες πιστώσεις τις τελευταίες 30 ημέρες).
 - `sensor.dishwasher_duty_<όνομα>` – πιστώσεις ανά άτομο (χαρακτηριστικά: ημέρα/εβδομάδα/μήνα/έτος).
 
 ## 6. Λήψη στατιστικών
@@ -50,4 +51,5 @@ response_variable: stats
   το *unavailable → finished* χωρίς προηγούμενη λειτουργία όχι.
 - Το `dishwasher_duty.cancel_claim` επιστρέφει σφάλμα αν δεν υπάρχει ανοιχτός κύκλος.
 - Το πολλαπλό πάτημα είναι αβλαβές (μία συνεισφορά ανά άτομο/κύκλο).
+- `dishwasher_duty.assign_cycle` διορθώνει εκ των υστέρων ποιος άδειασε τον τελευταίο κύκλο (`persons`· κενό = κανείς).
 - Το `dishwasher_duty.reset_statistics` διαγράφει το ιστορικό (όλα ή ανά άτομο) — με προσοχή.

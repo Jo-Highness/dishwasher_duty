@@ -66,9 +66,9 @@ the 1.0 is split among them.
   (*run → unavailable → finished*), the cycle still counts — also across a Home Assistant restart.
 - **Case does not matter:** `Run`, `run` and `RUN` are the same value.
 - **Persistence:** the cycle history and an open claim window (with its remaining time) survive
-  restarts.
+  restarts. A programme that ends while Home Assistant is restarting is counted as well.
 - **Statistics:** credits per person in total and for today/week/month/year; the sensors have
-  `state_class: total_increasing`, so they work with history graphs and long-term statistics.
+  `state_class: total`, so they work with history graphs and long-term statistics.
 - **Several dishwashers:** each dishwasher is its own entry with its own entities.
 - UI translated into German, English, Spanish, French, Greek, Japanese and Norwegian Bokmål.
 
@@ -124,6 +124,7 @@ All entities belong to one service device per dishwasher, named after the entry
 |---|---|
 | `binary_sensor.dishwasher_duty_claimable` | `on` while the current cycle can still be claimed. Attributes: `claim_open_since`, `co_claim_window_until`, `current_claimers` |
 | `sensor.dishwasher_duty_total_cycles` | Number of finished cycles, claimed or not. Attributes: `last_cycle_finished`, `current_cycle_claimed_by`, `last_claim_credits` |
+| `sensor.dishwasher_duty_next_up` | Whose turn it is: the person with the fewest credits in the last 30 days (tie: whoever helped longest ago). Attributes: `person` (entity ID), `credits_last_30_days` |
 | `sensor.dishwasher_duty_<person>` | Credits of one person, unit `credits`. Attributes: `credits_total`, `credits_today`, `credits_this_week`, `credits_this_month`, `credits_this_year`, `claims_count_total`, `last_claim`, `person` |
 | `button.dishwasher_duty_claim_<person>` | "I unloaded it" — claims the open cycle for this person |
 
@@ -131,6 +132,7 @@ All entities belong to one service device per dishwasher, named after the entry
 gets its own prefix, e.g. `sensor.dishwasher_duty_kitchen_dishwasher_total_cycles`.
 
 When you remove a person from the configuration, their sensor and button are removed as well.
+Removing the whole entry also deletes its history.
 
 ## Actions (services)
 
@@ -142,12 +144,13 @@ or the display name (`Mia`), case-insensitive.
 | `dishwasher_duty.claim` | `person` | Claim the open cycle for one person. |
 | `dishwasher_duty.claim_multiple` | `persons` | Claim for several people at once (credit shared equally). |
 | `dishwasher_duty.cancel_claim` | `person` | Withdraw a claim while the window is open. Fails with an error if no cycle is open. |
+| `dishwasher_duty.assign_cycle` | `persons`, `cycle_id` (both optional) | Correct afterwards who unloaded a cycle – by default the latest one, even after the window has closed. Replaces previous claims; without `persons` the cycle becomes unclaimed. |
 | `dishwasher_duty.get_statistics` | `start`, `end`, `person` (all optional) | Statistics as an **action response**. |
 | `dishwasher_duty.reset_statistics` | `person` (optional) | ⚠️ Deletes history: everything, or only this person's claims and credits. |
 
 Every action also has an optional **`config_entry_id`** field to select one dishwasher. Without
 it, claims go to the dishwasher(s) where the person is configured and `reset_statistics` affects
-all dishwashers. `get_statistics` needs it as soon as more than one dishwasher is set up.
+all dishwashers. `get_statistics` and `assign_cycle` need it as soon as more than one dishwasher is set up.
 
 **Statistics example:**
 
@@ -244,6 +247,9 @@ cards:
 - **A restart won't lose an open window.** It is restored with its remaining time; if it expired
   during the restart, the cycle is finalised right away.
 - **Pressing a button twice does nothing extra.** One contribution per person and cycle.
+- **Somebody forgot to press the button or pressed the wrong one.** Use the action
+  `dishwasher_duty.assign_cycle` with the right persons. The credit counts for the day the
+  machine finished. Older cycles: take the `cycle_id` from the timeline of `get_statistics`.
 - **`cancel_claim` reports an error.** There is no open cycle at the moment.
 - **My period values changed at midnight.** Only today/week/month/year roll over; the total
   never changes at midnight.

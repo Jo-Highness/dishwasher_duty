@@ -100,6 +100,9 @@
       },
       "total_cycles": {
         "name": "総サイクル数"
+      },
+      "next_up": {
+        "name": "次の当番"
       }
     }
   },
@@ -124,6 +127,9 @@
     },
     "multiple_entries": {
       "message": "Dishwasher Duty のエントリが複数あります。config_entry_id フィールドで1つ選んでください。"
+    },
+    "cycle_not_found": {
+      "message": "{title}: このサイクルは（まだ）存在しません。"
     }
   },
   "issues": {
@@ -168,6 +174,24 @@
         "person": {
           "name": "人物",
           "description": "person エンティティID（person.mia）、スラッグ（mia）、または表示名（Mia）。"
+        },
+        "config_entry_id": {
+          "name": "食洗機",
+          "description": "任意 — 使用する Dishwasher Duty エントリ。複数の食洗機がある場合、統計には必須です。"
+        }
+      }
+    },
+    "assign_cycle": {
+      "name": "サイクルを修正",
+      "description": "食洗機を片付けた人を後から設定します（既定は最新のサイクル）。以前の登録は置き換えられ、人物を指定しない場合は未登録になります。",
+      "fields": {
+        "persons": {
+          "name": "人物（複数）",
+          "description": "片付けた人。空欄の場合は「なし」。"
+        },
+        "cycle_id": {
+          "name": "サイクル ID",
+          "description": "任意 — get_statistics のタイムラインにある ID。省略すると最新のサイクル。"
         },
         "config_entry_id": {
           "name": "食洗機",

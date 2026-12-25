@@ -29,6 +29,7 @@ Dishwasher Duty は**誰が食洗機を片付けたか**を記録し、統計を
 ## 5. エンティティ
 - `binary_sensor.dishwasher_duty_claimable` – クレーム可能な間「on」。
 - `sensor.dishwasher_duty_total_cycles` – 終了サイクル数。
+- `sensor.dishwasher_duty_next_up` – 次の当番（過去30日間のクレジットが最も少ない人）。
 - `sensor.dishwasher_duty_<名前>` – 人物ごとのクレジット（属性: 日/週/月/年）。
 
 ## 6. 統計の取得
@@ -46,4 +47,5 @@ response_variable: stats
   として数え、運転なしの *unavailable → finished* は数えません。
 - 開いているサイクルがない場合、`dishwasher_duty.cancel_claim` はエラーを返します。
 - 複数回押しても問題ありません（人物／サイクルごとに1回の貢献）。
+- `dishwasher_duty.assign_cycle` 最新サイクルを片付けた人を後から修正します（`persons`、空欄 = なし）。
 - `dishwasher_duty.reset_statistics` は履歴を削除します（全体または個人）— 慎重に使用してください。

@@ -31,8 +31,9 @@ Räumen mehrere gemeinsam aus, wird die 1,0 fair geteilt.
 - Versehentlich gedrückt? Service `dishwasher_duty.cancel_claim` (solange das Fenster offen ist).
 
 ## 5. Entitäten
-- `binary_sensor.dishwasher_duty_claimable` – „on", solange claimbar.
+- `binary_sensor.dishwasher_duty_claimable` – „on", solange noch niemand abschließend eingetragen ist und der Knopf gedrückt werden kann.
 - `sensor.dishwasher_duty_total_cycles` – Anzahl aller Fertig-Zyklen.
+- `sensor.dishwasher_duty_next_up` – wer als Nächstes dran ist (wenigste Gutschriften der letzten 30 Tage).
 - `sensor.dishwasher_duty_<name>` – Gutschriften je Person (Attribute: heute/Woche/Monat/Jahr).
 
 ## 6. Statistik abrufen
@@ -53,4 +54,5 @@ eine chronologische Liste.
 - Mehrere Spülmaschinen? Die Integration je Quell-Sensor einmal hinzufügen; jede bekommt eigene
   Entitäten.
 - Mehrfaches Drücken schadet nicht (1 Beitrag je Person/Zyklus).
+- `dishwasher_duty.assign_cycle` korrigiert nachträglich, wer beim letzten Zyklus ausgeräumt hat (`persons`; leer = niemand).
 - `dishwasher_duty.reset_statistics` löscht Historie (ganz oder pro Person) – mit Bedacht nutzen.

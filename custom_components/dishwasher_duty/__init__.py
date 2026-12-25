@@ -24,6 +24,7 @@ import voluptuous as vol
 
 from .const import (
     ATTR_CONFIG_ENTRY_ID,
+    ATTR_CYCLE_ID,
     ATTR_END,
     ATTR_PERSON,
     ATTR_PERSONS,
@@ -31,13 +32,14 @@ from .const import (
     CONF_SOURCE_SENSOR,
     DOMAIN,
     ISSUE_SOURCE_SENSOR_MISSING,
+    SERVICE_ASSIGN_CYCLE,
     SERVICE_CANCEL_CLAIM,
     SERVICE_CLAIM,
     SERVICE_CLAIM_MULTIPLE,
     SERVICE_GET_STATISTICS,
     SERVICE_RESET_STATISTICS,
 )
-from .coordinator import DishwasherDutyCoordinator, person_key
+from .coordinator import DishwasherDutyCoordinator, duty_store, person_key
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -58,6 +60,13 @@ GET_STATS_SCHEMA = vol.Schema(
         vol.Optional(ATTR_START): cv.datetime,
         vol.Optional(ATTR_END): cv.datetime,
         vol.Optional(ATTR_PERSON): cv.string,
+        **_ENTRY_FIELD,
+    }
+)
+ASSIGN_SCHEMA = vol.Schema(
+    {
+        vol.Optional(ATTR_PERSONS, default=list): vol.All(cv.ensure_list, [cv.string]),
+        vol.Optional(ATTR_CYCLE_ID): cv.string,
         **_ENTRY_FIELD,
     }
 )
@@ -89,8 +98,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: DishwasherDutyConfigEnt
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: DishwasherDutyConfigEntry) -> None:
-    """Clean up a repair issue that belongs to a removed entry."""
+    """Delete the repair issue and the stored history of a removed entry."""
     ir.async_delete_issue(hass, DOMAIN, f"{ISSUE_SOURCE_SENSOR_MISSING}_{entry.entry_id}")
+    await duty_store(hass, entry.entry_id).async_remove()
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: DishwasherDutyConfigEntry) -> bool:
@@ -120,7 +130,11 @@ def _async_remove_orphaned_entities(
     hass: HomeAssistant, entry: DishwasherDutyConfigEntry, coordinator: DishwasherDutyCoordinator
 ) -> None:
     """Remove per-person entities of persons that are no longer configured."""
-    expected = {f"{entry.entry_id}_total_cycles", f"{entry.entry_id}_claimable"}
+    expected = {
+        f"{entry.entry_id}_total_cycles",
+        f"{entry.entry_id}_claimable",
+        f"{entry.entry_id}_next_up",
+    }
     for person in coordinator.persons:
         expected.add(f"{entry.entry_id}_person_{person_key(person)}")
         expected.add(f"{entry.entry_id}_claim_{person_key(person)}")
@@ -196,6 +210,11 @@ def _async_register_services(hass: HomeAssistant) -> None:
         for coordinator in open_ones:
             await coordinator.async_cancel_claim(person)
 
+    async def _handle_assign(call: ServiceCall) -> None:
+        await _single_coordinator(hass, call).async_assign_cycle(
+            call.data[ATTR_PERSONS], call.data.get(ATTR_CYCLE_ID)
+        )
+
     async def _handle_get_statistics(call: ServiceCall) -> ServiceResponse:
         coordinator = _single_coordinator(hass, call)
         start = call.data.get(ATTR_START)
@@ -218,6 +237,7 @@ def _async_register_services(hass: HomeAssistant) -> None:
         _handle_claim_multiple,
         schema=CLAIM_MULTIPLE_SCHEMA,
     )
+    hass.services.async_register(DOMAIN, SERVICE_ASSIGN_CYCLE, _handle_assign, schema=ASSIGN_SCHEMA)
     hass.services.async_register(DOMAIN, SERVICE_CANCEL_CLAIM, _handle_cancel, schema=CANCEL_SCHEMA)
     hass.services.async_register(
         DOMAIN,

@@ -47,6 +47,7 @@ from .const import (
     STATUS_UNCLAIMED,
     STORAGE_KEY_PREFIX,
     STORAGE_VERSION,
+    TURN_WINDOW_DAYS,
 )
 
 if TYPE_CHECKING:
@@ -93,6 +94,11 @@ def _validation_error(key: str, **placeholders: str) -> ServiceValidationError:
     )
 
 
+def duty_store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, Any]]:
+    """Return the store holding the history of one dishwasher."""
+    return Store(hass, STORAGE_VERSION, f"{STORAGE_KEY_PREFIX}{entry_id}")
+
+
 class DishwasherDutyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Track the dishwasher and manage cycle claims."""
 
@@ -101,9 +107,7 @@ class DishwasherDutyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def __init__(self, hass: HomeAssistant, entry: DishwasherDutyConfigEntry) -> None:
         super().__init__(hass, _LOGGER, config_entry=entry, name=DOMAIN)
         self._config = {**entry.data, **entry.options}
-        self._store: Store[dict[str, Any]] = Store(
-            hass, STORAGE_VERSION, f"{STORAGE_KEY_PREFIX}{entry.entry_id}"
-        )
+        self._store = duty_store(hass, entry.entry_id)
         self._lock = asyncio.Lock()
         self._unsubs: list = []
         self._unsub_timer = None
@@ -116,6 +120,8 @@ class DishwasherDutyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._claim_open: bool = False
         self._current_cycle_id: str | None = None
         self._co_claim_until: datetime | None = None
+        # When a person's credits were deliberately reset (for the statistics).
+        self._credits_reset: dict[str, str] = {}
 
     # ------------------------------------------------------------------
     # Config accessors
@@ -186,10 +192,13 @@ class DishwasherDutyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             else:
                 self._schedule_co_claim_timer(self._co_claim_until)
 
-        # Seed last_state from the live sensor if we have nothing stored.
+        # Catch up with the live sensor. If the programme ended while Home
+        # Assistant was down or the entry was reloading, the sensor already
+        # reports "finished" and no state change will follow.
         state = self.hass.states.get(self.source_sensor)
-        if self._last_state is None and state is not None and not _ignored(state.state):
-            self._last_state = state.state
+        if state is not None and state.state != self._last_state:
+            async with self._lock:
+                self._process_state_locked(state.state)
 
         self._async_check_source_sensor(state is not None)
 
@@ -256,6 +265,7 @@ class DishwasherDutyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "claim_open": self._claim_open,
             "current_cycle_id": self._current_cycle_id,
             "co_claim_until": (self._co_claim_until.isoformat() if self._co_claim_until else None),
+            "credits_reset": self._credits_reset,
         }
 
     def _save(self) -> None:
@@ -271,6 +281,7 @@ class DishwasherDutyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         last_state = stored.get("last_state")
         # Older versions stored "unavailable"/"unknown" too; drop those.
         self._last_state = None if _ignored(last_state) else last_state
+        self._credits_reset = dict(stored.get("credits_reset") or {})
         self._claim_open = bool(stored.get("claim_open", False))
         self._current_cycle_id = stored.get("current_cycle_id")
         until = stored.get("co_claim_until")
@@ -415,6 +426,46 @@ class DishwasherDutyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self._save()
         self.async_set_updated_data(self._snapshot())
 
+    async def async_assign_cycle(self, persons: list[str], cycle_id: str | None = None) -> None:
+        """Set who unloaded a cycle after the fact (default: the latest one).
+
+        Replaces previous claims. An empty list marks the cycle as unclaimed.
+        """
+        normalized = list(dict.fromkeys(self._normalize_person(p) for p in persons))
+        for person in normalized:
+            if person not in self.persons:
+                raise _validation_error(
+                    "person_not_authorised", person=person, title=self.config_entry.title
+                )
+        async with self._lock:
+            if cycle_id is None:
+                cycle = self.cycles[-1] if self.cycles else None
+            else:
+                cycle = next((c for c in self.cycles if c["cycle_id"] == cycle_id), None)
+            if cycle is None:
+                raise _validation_error("cycle_not_found", title=self.config_entry.title)
+            is_current = cycle is self._current_cycle()
+            cycle["claimers"] = normalized
+            cycle["credits"] = distribute_credits(normalized)
+            if normalized:
+                cycle["status"] = STATUS_CLAIMED
+                # Credit the day the machine finished, not the day of the correction.
+                cycle["claimed_at"] = cycle.get("claimed_at") or cycle["finished_timestamp"]
+                if is_current:
+                    self._close_window_state()
+            else:
+                cycle["status"] = STATUS_UNCLAIMED
+                cycle["claimed_at"] = None
+                if is_current:
+                    # Still open: the next claim starts a fresh co-claim window.
+                    self._co_claim_until = None
+                    self._cancel_timer()
+            self._save()
+        _LOGGER.info(
+            "%s: cycle %s assigned to %s", self.config_entry.title, cycle["cycle_id"], normalized
+        )
+        self.async_set_updated_data(self._snapshot())
+
     @callback
     def _on_co_claim_timeout(self, _now: datetime) -> None:
         self._unsub_timer = None
@@ -557,6 +608,34 @@ class DishwasherDutyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             totals[key] = round(totals[key], 2)
         return totals
 
+    def credits_reset_at(self, person: str) -> datetime | None:
+        """Return when the credits of ``person`` were last reset to zero."""
+        raw = self._credits_reset.get(person)
+        return dt_util.parse_datetime(raw) if raw else None
+
+    def turn_order(self) -> list[tuple[str, float]]:
+        """Return ``(person, credits in the last 30 days)``, whose turn it is first.
+
+        On equal credits the person whose last claim is longest ago comes first,
+        then the order in the configuration decides.
+        """
+        since = dt_util.utcnow() - timedelta(days=TURN_WINDOW_DAYS)
+        recent = dict.fromkeys(self.persons, 0.0)
+        last: dict[str, float] = dict.fromkeys(self.persons, 0.0)
+        for cycle in self.cycles:
+            raw = cycle.get("claimed_at") or cycle.get("finished_timestamp")
+            ts = dt_util.parse_datetime(raw) if raw else None
+            if ts is None:
+                continue
+            for person, credit in cycle.get("credits", {}).items():
+                if person not in recent:
+                    continue
+                last[person] = max(last[person], ts.timestamp())
+                if ts >= since:
+                    recent[person] = round(recent[person] + credit, 2)
+        order = sorted(self.persons, key=lambda p: (recent[p], last[p]))
+        return [(person, recent[person]) for person in order]
+
     def get_statistics(
         self, start: datetime | None, end: datetime | None, person: str | None
     ) -> dict[str, Any]:
@@ -605,13 +684,16 @@ class DishwasherDutyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_reset_statistics(self, person: str | None) -> None:
         """Reset stored history. With a person, only their claims/credits."""
+        now = dt_util.utcnow().isoformat()
         async with self._lock:
             if person is None:
+                self._credits_reset = dict.fromkeys(self.persons, now)
                 self.cycles = []
                 self.total_cycles = 0
                 self._close_window_state()
             else:
                 person = self._normalize_person(person)
+                self._credits_reset[person] = now
                 current = self._current_cycle()
                 for cycle in self.cycles:
                     cycle.get("credits", {}).pop(person, None)

@@ -29,6 +29,7 @@ service) and gets a credit of **1.0**. If several people share the work, the 1.0
 ## 5. Entities
 - `binary_sensor.dishwasher_duty_claimable` – "on" while claimable.
 - `sensor.dishwasher_duty_total_cycles` – number of finished cycles.
+- `sensor.dishwasher_duty_next_up` – whose turn it is (fewest credits in the last 30 days).
 - `sensor.dishwasher_duty_<name>` – credits per person (attributes: today/week/month/year).
 
 ## 6. Getting statistics
@@ -48,4 +49,5 @@ chronological list.
 - `dishwasher_duty.cancel_claim` reports an error if no cycle is open.
 - Several dishwashers? Add the integration once per source sensor; each gets its own entities.
 - Pressing repeatedly is harmless (one contribution per person/cycle).
+- `dishwasher_duty.assign_cycle` corrects afterwards who unloaded the latest cycle (`persons`; empty = nobody).
 - `dishwasher_duty.reset_statistics` clears history (all or per person) — use with care.

@@ -100,6 +100,9 @@
       },
       "total_cycles": {
         "name": "Total cycles"
+      },
+      "next_up": {
+        "name": "Next up"
       }
     }
   },
@@ -124,6 +127,9 @@
     },
     "multiple_entries": {
       "message": "Several Dishwasher Duty entries are set up - choose one with the config_entry_id field."
+    },
+    "cycle_not_found": {
+      "message": "{title}: this cycle does not exist (yet)."
     }
   },
   "issues": {
@@ -168,6 +174,24 @@
         "person": {
           "name": "Person",
           "description": "Person entity ID (person.mia), its slug (mia) or display name (Mia)."
+        },
+        "config_entry_id": {
+          "name": "Dishwasher",
+          "description": "Optional - the Dishwasher Duty entry to use. Required for statistics when several dishwashers are set up."
+        }
+      }
+    },
+    "assign_cycle": {
+      "name": "Correct a cycle",
+      "description": "Set who unloaded a past cycle (default: the latest one). Replaces previous claims; without persons the cycle becomes unclaimed.",
+      "fields": {
+        "persons": {
+          "name": "Persons",
+          "description": "Who unloaded it. Leave empty for \"nobody\"."
+        },
+        "cycle_id": {
+          "name": "Cycle ID",
+          "description": "Optional - ID from the timeline of get_statistics. Omit for the latest cycle."
         },
         "config_entry_id": {
           "name": "Dishwasher",

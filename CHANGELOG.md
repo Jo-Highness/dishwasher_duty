@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Action `dishwasher_duty.assign_cycle`: correct afterwards who unloaded a cycle (forgotten or
+  wrong button), by default the latest one. The credit counts for the day the machine finished.
+- `sensor.dishwasher_duty_next_up`: whose turn it is, based on the credits of the last 30 days.
+
+### Changed
+- Credit sensors use `state_class: total` instead of `total_increasing`, so a correction is not
+  mistaken for a meter reset; `reset_statistics` sets `last_reset`. Existing long-term statistics
+  continue.
+- German names: "Wartet aufs Ausräumen" instead of "Claimbar", "Mia hat ausgeräumt" instead of
+  "Mia claimen".
+- Persons like `person.anna_lena` are shown as "Anna Lena", not "Anna_Lena".
+
+### Fixed
+- A programme that ended while Home Assistant was restarting or the entry was reloading was lost
+  if the sensor already reported "finished" at start.
+- On non-English systems new entries got translated entity IDs (e.g. `…_claimbar`) that did not
+  match the documentation. New entries now always use the documented IDs; existing IDs are kept.
+- Removing an entry left its history file behind.
+
 ## [1.1.0] - 2026-10-16
 
 > **Note:** the minimum Home Assistant version is now **2025.2.0**. Entity IDs, unique IDs,

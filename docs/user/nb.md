@@ -30,6 +30,7 @@ kaller en tjeneste) og får en kreditt på **1,0**. Hjelper flere til, deles 1,0
 ## 5. Entiteter
 - `binary_sensor.dishwasher_duty_claimable` – «on» så lenge krevbar.
 - `sensor.dishwasher_duty_total_cycles` – antall fullførte sykluser.
+- `sensor.dishwasher_duty_next_up` – hvem sin tur det er (færrest kreditter de siste 30 dagene).
 - `sensor.dishwasher_duty_<navn>` – kreditter per person (attributter: dag/uke/måned/år).
 
 ## 6. Hente statistikk
@@ -48,4 +49,5 @@ kronologisk liste.
   *unavailable → finished* uten forutgående kjøring gjør ikke det.
 - `dishwasher_duty.cancel_claim` gir en feil hvis ingen syklus er åpen.
 - Å trykke flere ganger er ufarlig (ett bidrag per person/syklus).
+- `dishwasher_duty.assign_cycle` korrigerer i ettertid hvem som tømte siste syklus (`persons`; tom = ingen).
 - `dishwasher_duty.reset_statistics` sletter historikk (alt eller per person) — bruk med omhu.

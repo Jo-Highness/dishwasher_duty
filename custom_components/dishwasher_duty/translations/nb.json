@@ -100,6 +100,9 @@
       },
       "total_cycles": {
         "name": "Sykluser totalt"
+      },
+      "next_up": {
+        "name": "Neste tur"
       }
     }
   },
@@ -124,6 +127,9 @@
     },
     "multiple_entries": {
       "message": "Flere Dishwasher Duty-oppføringer er satt opp - velg én med feltet config_entry_id."
+    },
+    "cycle_not_found": {
+      "message": "{title}: denne syklusen finnes ikke (ennå)."
     }
   },
   "issues": {
@@ -168,6 +174,24 @@
         "person": {
           "name": "Person",
           "description": "Person-entitets-ID (person.mia), slug (mia) eller visningsnavn (Mia)."
+        },
+        "config_entry_id": {
+          "name": "Oppvaskmaskin",
+          "description": "Valgfritt - Dishwasher Duty-oppføringen som skal brukes. Påkrevd for statistikk når flere oppvaskmaskiner er satt opp."
+        }
+      }
+    },
+    "assign_cycle": {
+      "name": "Korriger en syklus",
+      "description": "Angi i ettertid hvem som tømte maskinen (standard: siste syklus). Erstatter tidligere registreringer; uten personer blir syklusen stående som ikke krevd.",
+      "fields": {
+        "persons": {
+          "name": "Personer",
+          "description": "Hvem som tømte. La stå tomt for «ingen»."
+        },
+        "cycle_id": {
+          "name": "Syklus-ID",
+          "description": "Valgfritt - ID fra tidslinjen i get_statistics. Utelat for siste syklus."
         },
         "config_entry_id": {
           "name": "Oppvaskmaskin",

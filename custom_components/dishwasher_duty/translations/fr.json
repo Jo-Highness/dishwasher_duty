@@ -100,6 +100,9 @@
       },
       "total_cycles": {
         "name": "Cycles au total"
+      },
+      "next_up": {
+        "name": "Prochain tour"
       }
     }
   },
@@ -124,6 +127,9 @@
     },
     "multiple_entries": {
       "message": "Plusieurs entrées Dishwasher Duty sont configurées : choisissez-en une avec le champ config_entry_id."
+    },
+    "cycle_not_found": {
+      "message": "{title} : ce cycle n'existe pas (encore)."
     }
   },
   "issues": {
@@ -168,6 +174,24 @@
         "person": {
           "name": "Personne",
           "description": "ID d'entité person (person.mia), son slug (mia) ou son nom affiché (Mia)."
+        },
+        "config_entry_id": {
+          "name": "Lave-vaisselle",
+          "description": "Optionnel - l'entrée Dishwasher Duty à utiliser. Requis pour les statistiques si plusieurs lave-vaisselle sont configurés."
+        }
+      }
+    },
+    "assign_cycle": {
+      "name": "Corriger un cycle",
+      "description": "Indique après coup qui a vidé le lave-vaisselle (par défaut, le dernier cycle). Remplace les entrées existantes ; sans personne, le cycle n'est plus attribué.",
+      "fields": {
+        "persons": {
+          "name": "Personnes",
+          "description": "Qui l'a vidé. Laisser vide pour « personne »."
+        },
+        "cycle_id": {
+          "name": "ID du cycle",
+          "description": "Optionnel - ID issu de la chronologie de get_statistics. Omettre pour le dernier cycle."
         },
         "config_entry_id": {
           "name": "Lave-vaisselle",

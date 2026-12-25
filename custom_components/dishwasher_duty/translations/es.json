@@ -100,6 +100,9 @@
       },
       "total_cycles": {
         "name": "Ciclos totales"
+      },
+      "next_up": {
+        "name": "Siguiente turno"
       }
     }
   },
@@ -124,6 +127,9 @@
     },
     "multiple_entries": {
       "message": "Hay varias entradas de Dishwasher Duty: elige una con el campo config_entry_id."
+    },
+    "cycle_not_found": {
+      "message": "{title}: este ciclo no existe (todavía)."
     }
   },
   "issues": {
@@ -168,6 +174,24 @@
         "person": {
           "name": "Persona",
           "description": "ID de entidad person (person.mia), su slug (mia) o su nombre visible (Mia)."
+        },
+        "config_entry_id": {
+          "name": "Lavavajillas",
+          "description": "Opcional: la entrada de Dishwasher Duty a usar. Necesaria para las estadísticas si hay varios lavavajillas."
+        }
+      }
+    },
+    "assign_cycle": {
+      "name": "Corregir un ciclo",
+      "description": "Indica a posteriori quién vació el lavavajillas (por defecto, el último ciclo). Sustituye lo registrado; sin personas, el ciclo queda sin reclamar.",
+      "fields": {
+        "persons": {
+          "name": "Personas",
+          "description": "Quién lo vació. Vacío significa «nadie»."
+        },
+        "cycle_id": {
+          "name": "ID del ciclo",
+          "description": "Opcional: ID de la cronología de get_statistics. Omitir para el último ciclo."
         },
         "config_entry_id": {
           "name": "Lavavajillas",

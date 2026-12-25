@@ -29,6 +29,7 @@ un servicio) y obtiene un crédito de **1,0**. Si varios colaboran, el 1,0 se re
 ## 5. Entidades
 - `binary_sensor.dishwasher_duty_claimable` – "on" mientras sea reclamable.
 - `sensor.dishwasher_duty_total_cycles` – número de ciclos terminados.
+- `sensor.dishwasher_duty_next_up` – a quién le toca (menos créditos en los últimos 30 días).
 - `sensor.dishwasher_duty_<nombre>` – créditos por persona (atributos: hoy/semana/mes/año).
 
 ## 6. Obtener estadísticas
@@ -47,4 +48,5 @@ lista cronológica.
   *unavailable → finished* sin marcha previa, no.
 - `dishwasher_duty.cancel_claim` devuelve un error si no hay ningún ciclo abierto.
 - Pulsar varias veces es inofensivo (una contribución por persona/ciclo).
+- `dishwasher_duty.assign_cycle` corrige a posteriori quién vació el último ciclo (`persons`; vacío = nadie).
 - `dishwasher_duty.reset_statistics` borra el historial (todo o por persona) — úsalo con cuidado.

@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components.binary_sensor import BinarySensorEntity
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -35,7 +36,7 @@ class ClaimableBinarySensor(DishwasherDutyEntity, BinarySensorEntity):
     _attr_translation_key = "claimable"
 
     def __init__(self, coordinator: DishwasherDutyCoordinator) -> None:
-        super().__init__(coordinator, "claimable")
+        super().__init__(coordinator, Platform.BINARY_SENSOR, "claimable")
 
     @property
     def is_on(self) -> bool:

@@ -71,7 +71,7 @@ dem ersten Claim beitreten; die 1,0 wird dann geteilt.
 - **Persistenz:** Zyklus-Historie und ein offenes Claim-Fenster (mit Restzeit) überstehen
   Neustarts.
 - **Statistik:** Gutschriften je Person gesamt sowie für heute/Woche/Monat/Jahr; die Sensoren
-  haben `state_class: total_increasing` und funktionieren daher mit Verlaufsdiagrammen und
+  haben `state_class: total` und funktionieren daher mit Verlaufsdiagrammen und
   Langzeitstatistik.
 - **Mehrere Spülmaschinen:** Jede Spülmaschine ist ein eigener Eintrag mit eigenen Entitäten.
 - Oberfläche übersetzt in Deutsch, Englisch, Spanisch, Französisch, Griechisch, Japanisch und
@@ -131,6 +131,7 @@ Alle Entitäten gehören zu einem Dienst-Gerät pro Spülmaschine, benannt nach 
 |---|---|
 | `binary_sensor.dishwasher_duty_claimable` | `on`, solange der aktuelle Zyklus claimbar ist. Attribute: `claim_open_since`, `co_claim_window_until`, `current_claimers` |
 | `sensor.dishwasher_duty_total_cycles` | Anzahl beendeter Zyklen, geclaimt oder nicht. Attribute: `last_cycle_finished`, `current_cycle_claimed_by`, `last_claim_credits` |
+| `sensor.dishwasher_duty_next_up` | Wer dran ist: die Person mit den wenigsten Gutschriften der letzten 30 Tage (bei Gleichstand, wer am längsten nicht ausgeräumt hat). Attribute: `person` (Entitäts-ID), `credits_last_30_days` |
 | `sensor.dishwasher_duty_<person>` | Gutschriften einer Person, Einheit `credits`. Attribute: `credits_total`, `credits_today`, `credits_this_week`, `credits_this_month`, `credits_this_year`, `claims_count_total`, `last_claim`, `person` |
 | `button.dishwasher_duty_claim_<person>` | „Ich habe ausgeräumt" – claimt den offenen Zyklus für diese Person |
 
@@ -139,6 +140,7 @@ Spülmaschine erhält ein eigenes Präfix, z. B.
 `sensor.dishwasher_duty_kitchen_dishwasher_total_cycles`.
 
 Wird eine Person aus der Konfiguration entfernt, werden auch ihr Sensor und ihr Knopf entfernt.
+Mit dem ganzen Eintrag wird auch seine Historie gelöscht.
 
 ## Aktionen (Services)
 
@@ -150,12 +152,13 @@ Wird eine Person aus der Konfiguration entfernt, werden auch ihr Sensor und ihr 
 | `dishwasher_duty.claim` | `person` | Offenen Zyklus für eine Person claimen. |
 | `dishwasher_duty.claim_multiple` | `persons` | Für mehrere Personen auf einmal claimen (gleichmäßig geteilt). |
 | `dishwasher_duty.cancel_claim` | `person` | Claim zurückziehen, solange das Fenster offen ist. Meldet einen Fehler, wenn kein Zyklus offen ist. |
+| `dishwasher_duty.assign_cycle` | `persons`, `cycle_id` (beide optional) | Nachträglich korrigieren, wer ausgeräumt hat – standardmäßig beim letzten Zyklus, auch nach Ablauf des Fensters. Ersetzt bisherige Einträge; ohne `persons` gilt der Zyklus als nicht eingetragen. |
 | `dishwasher_duty.get_statistics` | `start`, `end`, `person` (alle optional) | Statistik als **Aktions-Antwort**. |
 | `dishwasher_duty.reset_statistics` | `person` (optional) | ⚠️ Löscht Historie: alles oder nur Claims und Gutschriften dieser Person. |
 
 Jede Aktion hat zusätzlich ein optionales Feld **`config_entry_id`**, um eine Spülmaschine
 auszuwählen. Ohne dieses Feld gehen Claims an die Spülmaschine(n), bei denen die Person
-konfiguriert ist, und `reset_statistics` wirkt auf alle Spülmaschinen. `get_statistics` braucht
+konfiguriert ist, und `reset_statistics` wirkt auf alle Spülmaschinen. `get_statistics` und `assign_cycle` brauchen
 das Feld, sobald mehr als eine Spülmaschine eingerichtet ist.
 
 **Statistik-Beispiel:**
@@ -255,6 +258,10 @@ cards:
 - **Ein Neustart verliert kein offenes Fenster.** Es wird mit Restzeit wiederhergestellt; ist es
   während des Neustarts abgelaufen, wird der Zyklus sofort abgeschlossen.
 - **Doppelt drücken bringt nichts extra.** Ein Beitrag je Person und Zyklus.
+- **Jemand hat das Drücken vergessen oder den falschen Knopf erwischt.** Die Aktion
+  `dishwasher_duty.assign_cycle` mit den richtigen Personen aufrufen. Die Gutschrift zählt für den
+  Tag, an dem die Maschine fertig war. Ältere Zyklen: `cycle_id` aus der Zeitleiste von
+  `get_statistics` nehmen.
 - **`cancel_claim` meldet einen Fehler.** Gerade ist kein Zyklus offen.
 - **Um Mitternacht haben sich Werte geändert.** Nur heute/Woche/Monat/Jahr werden zurückgesetzt;
   die Gesamtsumme ändert sich um Mitternacht nie.
