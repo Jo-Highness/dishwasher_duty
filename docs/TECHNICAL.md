@@ -99,8 +99,9 @@ timer for the remaining time.
 
 ## 6. Statistics & Recorder
 
-Per-person sensors expose `credits_total` as state (`state_class total` with `last_reset` after `reset_statistics`; corrections may lower the value, so HA's
-long-term statistics can chart credits over time) plus attributes `credits_today /
+Per-person sensors expose `credits_total` as state (`state_class total`, so HA's long-term
+statistics can chart credits over time). Corrections may lower the value; `last_reset` is only set
+by `reset_statistics`. They also have the attributes `credits_today /
 credits_this_week / credits_this_month / credits_this_year / claims_count_total / last_claim`.
 Period sums are derived from each cycle's `claimed_at` converted to the HA local timezone, with
 week = ISO week (Monday). `async_track_time_change` at 00:00 local pushes a refresh so the
