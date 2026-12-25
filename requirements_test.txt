@@ -2,3 +2,10 @@
 pytest-homeassistant-custom-component==0.13.372
 pytest-cov==7.1.0
 freezegun==1.5.5
+# Not a dependency of its own: Home Assistant only asks for "habluetooth>=4.0" (via
+# home-assistant-bluetooth), so pip takes the newest release. The test package patches
+# habluetooth.util.recover_adapter, which habluetooth 10 removed; every test then fails.
+# Range = major version used by the pinned Home Assistant (see its package_constraints.txt:
+# 7.1.2 in 2026.10, 7.2.1 in 2026.12). Raise it together with
+# pytest-homeassistant-custom-component once that ships a Home Assistant using 10 or newer.
+habluetooth>=7.1,<8
