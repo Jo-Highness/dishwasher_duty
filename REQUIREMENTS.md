@@ -1,9 +1,9 @@
 ---
 service: dishwasher_duty
 typ: requirements
-version: 1.1
+version: 1.2
 status: current
-stand: 2026-06-18
+stand: 2026-12-25
 quellen: [MDs/dishwasher_duty.md (Ursprungsauftrag), README.md, custom_components/dishwasher_duty]
 ---
 
@@ -91,3 +91,4 @@ Gutschrift), Entitäten/Services, persistente Historie + Zeitraum-Statistik.
 |---|---|---|
 | 1.0 | 2026-05 | Erstfassung = Ursprungsauftrag (MDs/dishwasher_duty.md), Code v1.0.x |
 | 1.1 | 2026-06-18 | Als Clean-Room-requirements-Doc strukturiert (Stand Code v1.0.1) |
+| 1.2 | 2026-12-25 | Nachträgliche Korrektur (FR-5), Sensor „Als Nächstes dran“ und sprachunabhängige Entity-IDs (FR-4), Programmende während Neustart (NFR-2; Stand Code v1.2.0) |

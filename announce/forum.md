@@ -56,7 +56,7 @@ Via **HACS**. For now add it as a **custom repository** (`Jo-Highness/dishwasher
 
 ## Details
 
-- Version **1.1.0**
+- Version **1.2.0**
 - Minimum Home Assistant: **2025.2**
 - Licence: **MIT**
 - UI translated into **7 languages**: DE, EN, ES, FR, EL, JA, NB

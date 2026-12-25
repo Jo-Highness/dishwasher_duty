@@ -15,6 +15,6 @@ It watches a dishwasher **state sensor** for a configured "finished" value. When
 - It's a bookkeeping/credit tool, **not an appliance controller**.
 - Credit is tracked only for the configured persons.
 
-**Details:** v1.1.0, min HA 2025.2, MIT, UI in 7 languages (DE/EN/ES/FR/EL/JA/NB). Install via HACS as a custom repository (`Jo-Highness/dishwasher_duty`); default store once accepted.
+**Details:** v1.2.0, min HA 2025.2, MIT, UI in 7 languages (DE/EN/ES/FR/EL/JA/NB). Install via HACS as a custom repository (`Jo-Highness/dishwasher_duty`); default store once accepted.
 
 Feedback welcome.

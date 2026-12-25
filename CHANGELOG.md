@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-25
+
 ### Added
 - Action `dishwasher_duty.assign_cycle`: correct afterwards who unloaded a cycle (forgotten or
   wrong button), by default the latest one. The credit counts for the day the machine finished.
@@ -131,7 +133,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   dishwasher, award credits, and expose statistics.
 - Test suite and documentation.
 
-[Unreleased]: https://github.com/Jo-Highness/dishwasher_duty/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/Jo-Highness/dishwasher_duty/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/Jo-Highness/dishwasher_duty/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Jo-Highness/dishwasher_duty/compare/v1.0.3...v1.1.0
 [1.0.3]: https://github.com/Jo-Highness/dishwasher_duty/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/Jo-Highness/dishwasher_duty/compare/v1.0.1...v1.0.2
