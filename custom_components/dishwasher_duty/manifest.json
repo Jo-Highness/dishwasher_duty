@@ -4,6 +4,10 @@
   "after_dependencies": [
     "person"
   ],
+  "categories": [
+    "appliances_cleaning",
+    "productivity_information.calendars_todos"
+  ],
   "codeowners": [
     "@Jo-Highness"
   ],

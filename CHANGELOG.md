@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The integration manifest now names its Home Assistant category, as HACS expects.
+
 ## [1.2.0] - 2026-12-25
 
 ### Added

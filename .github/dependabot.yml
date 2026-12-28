@@ -9,6 +9,9 @@ updates:
       - ci
 
   - package-ecosystem: pip
+    ignore:
+      # Held at the major version Home Assistant uses, see requirements_test.txt.
+      - dependency-name: "habluetooth"
     directory: "/"
     schedule:
       interval: weekly
