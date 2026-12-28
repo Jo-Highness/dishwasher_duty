@@ -122,7 +122,7 @@ All entities belong to one service device per dishwasher, named after the entry
 
 | Entity | Meaning |
 |---|---|
-| `binary_sensor.dishwasher_duty_claimable` | `on` while the current cycle can still be claimed. Attributes: `claim_open_since`, `co_claim_window_until`, `current_claimers` |
+| `binary_sensor.dishwasher_duty_claimable` | `on` while the current cycle can still be claimed. Attributes: `cycle_id` (of the open cycle), `claim_open_since`, `co_claim_window_until`, `current_claimers` |
 | `sensor.dishwasher_duty_total_cycles` | Number of finished cycles, claimed or not. Attributes: `last_cycle_finished`, `current_cycle_claimed_by`, `last_claim_credits` |
 | `sensor.dishwasher_duty_next_up` | Whose turn it is: the person with the fewest credits in the last 30 days (tie: whoever helped longest ago). Attributes: `person` (entity ID), `credits_last_30_days` |
 | `sensor.dishwasher_duty_<person>` | Credits of one person, unit `credits`. Attributes: `credits_total`, `credits_today`, `credits_this_week`, `credits_this_month`, `credits_this_year`, `claims_count_total`, `last_claim`, `person` |
@@ -141,7 +141,7 @@ or the display name (`Mia`), case-insensitive.
 
 | Action | Fields | Description |
 |---|---|---|
-| `dishwasher_duty.claim` | `person` | Claim the open cycle for one person. |
+| `dishwasher_duty.claim` | `person`, `cycle_id` (optional) | Claim the open cycle for one person. With `cycle_id` only if exactly that cycle is still open, otherwise it fails and records nothing. |
 | `dishwasher_duty.claim_multiple` | `persons` | Claim for several people at once (credit shared equally). |
 | `dishwasher_duty.cancel_claim` | `person` | Withdraw a claim while the window is open. Fails with an error if no cycle is open. |
 | `dishwasher_duty.assign_cycle` | `persons`, `cycle_id` (both optional) | Correct afterwards who unloaded a cycle – by default the latest one, even after the window has closed. Replaces previous claims; without `persons` the cycle becomes unclaimed. |
@@ -150,7 +150,8 @@ or the display name (`Mia`), case-insensitive.
 
 Every action also has an optional **`config_entry_id`** field to select one dishwasher. Without
 it, claims go to the dishwasher(s) where the person is configured and `reset_statistics` affects
-all dishwashers. `get_statistics` and `assign_cycle` need it as soon as more than one dishwasher is set up.
+all dishwashers. `get_statistics`, `assign_cycle` and `claim` with a `cycle_id` need it as soon as more than
+one dishwasher is set up.
 
 **Statistics example:**
 
@@ -163,7 +164,8 @@ response_variable: stats
 ```
 
 `stats` contains `start`, `end`, `total_cycles`, `unclaimed_cycles`, `per_person`
-(`participations` and summed `credits` per person) and a chronological `timeline` of cycles.
+(`participations` and summed `credits` per person) and a chronological `timeline` of cycles
+with `cycle_id`, `finished_timestamp`, `claimed_at`, `claimers`, `credits` and `status`.
 
 ## Automation examples
 
@@ -198,7 +200,42 @@ actions:
       message: "The dishwasher is still full 👀 — claim it when you empty it."
 ```
 
-`notify.family` is a placeholder — use one of your own notify actions.
+**3. A button right in the notification**
+
+Passing `cycle_id` makes sure that a late tap on an old notification is not booked on the next
+programme.
+
+```yaml
+alias: "Dishwasher — button in the notification"
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.dishwasher_duty_claimable
+    to: "on"
+variables:
+  cycle: "{{ trigger.to_state.attributes.cycle_id }}"
+actions:
+  - action: notify.mobile_app_mia
+    data:
+      message: "The dishwasher is done."
+      data:
+        actions:
+          - action: "DISHES_{{ cycle }}"
+            title: "I unloaded it"
+  - wait_for_trigger:
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: "DISHES_{{ cycle }}"
+    timeout:
+      hours: 12
+    continue_on_timeout: false
+  - action: dishwasher_duty.claim
+    data:
+      person: person.mia
+      cycle_id: "{{ cycle }}"
+```
+
+`notify.family` and `notify.mobile_app_mia` are placeholders — use your own notify actions.
 
 **Example dashboard**
 

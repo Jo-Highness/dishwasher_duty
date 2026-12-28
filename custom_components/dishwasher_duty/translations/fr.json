@@ -130,6 +130,9 @@
     },
     "cycle_not_found": {
       "message": "{title} : ce cycle n'existe pas (encore)."
+    },
+    "cycle_not_open": {
+      "message": "{title} : ce cycle n'est plus ouvert, rien n'a été enregistré. Utilisez assign_cycle pour corriger un cycle passé."
     }
   },
   "issues": {
@@ -146,6 +149,10 @@
         "person": {
           "name": "Personne",
           "description": "ID d'entité person (person.mia), son slug (mia) ou son nom affiché (Mia)."
+        },
+        "cycle_id": {
+          "name": "ID du cycle",
+          "description": "Facultatif : n'enregistre que si ce cycle précis est encore ouvert (attribut cycle_id du capteur claimable). Pratique pour les boutons de notification."
         },
         "config_entry_id": {
           "name": "Lave-vaisselle",

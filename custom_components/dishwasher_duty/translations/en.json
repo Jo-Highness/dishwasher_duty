@@ -130,6 +130,9 @@
     },
     "cycle_not_found": {
       "message": "{title}: this cycle does not exist (yet)."
+    },
+    "cycle_not_open": {
+      "message": "{title}: this cycle is no longer open, nothing was recorded. Use assign_cycle to correct a past cycle."
     }
   },
   "issues": {
@@ -146,6 +149,10 @@
         "person": {
           "name": "Person",
           "description": "Person entity ID (person.mia), its slug (mia) or display name (Mia)."
+        },
+        "cycle_id": {
+          "name": "Cycle ID",
+          "description": "Optional - only claim if exactly this cycle is still open (attribute cycle_id of the Claimable sensor). Useful in notification buttons."
         },
         "config_entry_id": {
           "name": "Dishwasher",

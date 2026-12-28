@@ -130,6 +130,9 @@
     },
     "cycle_not_found": {
       "message": "{title}: このサイクルは（まだ）存在しません。"
+    },
+    "cycle_not_open": {
+      "message": "{title}: このサイクルはすでに締め切られているため、何も記録されませんでした。過去のサイクルは assign_cycle で修正できます。"
     }
   },
   "issues": {
@@ -146,6 +149,10 @@
         "person": {
           "name": "人物",
           "description": "person エンティティID（person.mia）、スラッグ（mia）、または表示名（Mia）。"
+        },
+        "cycle_id": {
+          "name": "サイクル ID",
+          "description": "任意 - このサイクルがまだ受付中の場合のみ記録します（claimable センサーの cycle_id 属性）。通知のボタンに便利です。"
         },
         "config_entry_id": {
           "name": "食洗機",

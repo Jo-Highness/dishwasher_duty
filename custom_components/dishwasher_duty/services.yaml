@@ -10,6 +10,15 @@ claim:
       selector:
         entity:
           domain: person
+    cycle_id:
+      name: Cycle ID
+      description: >-
+        Optional - only claim if exactly this cycle is still open (attribute
+        cycle_id of the Claimable sensor). Useful in notification buttons.
+      required: false
+      example: "1796387307-1"
+      selector:
+        text:
     config_entry_id:
       name: Dishwasher
       description: >-

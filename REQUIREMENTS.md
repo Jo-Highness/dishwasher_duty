@@ -36,13 +36,14 @@ Gutschrift), Entitäten/Services, persistente Historie + Zeitraum-Statistik.
   finalisiert sofort (1,0).
 - **FR-4 Entitäten:** `sensor.dishwasher_duty_total_cycles` (total_increasing, Attribute last_cycle_finished/
   current_cycle_claimed_by/last_claim_credits); `binary_sensor.dishwasher_duty_claimable` (Attribute
-  claim_open_since/co_claim_window_until/current_claimers); je Person `sensor.dishwasher_duty_<person>`
+  cycle_id/claim_open_since/co_claim_window_until/current_claimers); je Person `sensor.dishwasher_duty_<person>`
   (credits_total/today/this_week/this_month/this_year, claims_count_total, last_claim); optional Claim-Buttons; `sensor.dishwasher_duty_next_up` (wer dran ist: wenigste Gutschriften
   der letzten 30 Tage, bei Gleichstand am längsten zurückliegender Beitrag). Entity-IDs neuer Einträge sind
   unabhängig von der Systemsprache.
-- **FR-5 Services:** `claim(person)`, `claim_multiple(persons)`, `cancel_claim(person)`,
+- **FR-5 Services:** `claim(person[, cycle_id])` (mit cycle_id nur, wenn genau dieser Zyklus offen ist), `claim_multiple(persons)`, `cancel_claim(person)`,
   `get_statistics(start, end[, person])` (supports_response), `reset_statistics([person])`,
   `assign_cycle([persons][, cycle_id])` (nachträgliche Korrektur; Gutschrift zählt für den Tag des Programmendes).
+  Aktionen mit Zyklusbezug verlangen `config_entry_id`, sobald mehrere Spülmaschinen aktiviert sind, auch wenn nur eine geladen ist.
 - **FR-6 Statistik:** jeder Zyklus als Datensatz (cycle_id, finished_ts, claimers, credits/Person, claimed_at,
   Status); Zeitraum-Auswertung je Person + Gesamt-/Unclaimed-Zahlen + chronologische Liste.
 

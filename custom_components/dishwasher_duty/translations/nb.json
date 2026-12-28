@@ -130,6 +130,9 @@
     },
     "cycle_not_found": {
       "message": "{title}: denne syklusen finnes ikke (ennå)."
+    },
+    "cycle_not_open": {
+      "message": "{title}: denne syklusen er ikke lenger åpen, ingenting ble registrert. Bruk assign_cycle for å korrigere en tidligere syklus."
     }
   },
   "issues": {
@@ -146,6 +149,10 @@
         "person": {
           "name": "Person",
           "description": "Person-entitets-ID (person.mia), slug (mia) eller visningsnavn (Mia)."
+        },
+        "cycle_id": {
+          "name": "Syklus-ID",
+          "description": "Valgfritt - registrer bare hvis akkurat denne syklusen fortsatt er åpen (attributtet cycle_id på claimable-sensoren). Nyttig for knapper i varsler."
         },
         "config_entry_id": {
           "name": "Oppvaskmaskin",

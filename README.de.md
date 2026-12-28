@@ -129,7 +129,7 @@ Alle Entitäten gehören zu einem Dienst-Gerät pro Spülmaschine, benannt nach 
 
 | Entität | Bedeutung |
 |---|---|
-| `binary_sensor.dishwasher_duty_claimable` | `on`, solange der aktuelle Zyklus claimbar ist. Attribute: `claim_open_since`, `co_claim_window_until`, `current_claimers` |
+| `binary_sensor.dishwasher_duty_claimable` | `on`, solange der aktuelle Zyklus claimbar ist. Attribute: `cycle_id` (des offenen Zyklus), `claim_open_since`, `co_claim_window_until`, `current_claimers` |
 | `sensor.dishwasher_duty_total_cycles` | Anzahl beendeter Zyklen, geclaimt oder nicht. Attribute: `last_cycle_finished`, `current_cycle_claimed_by`, `last_claim_credits` |
 | `sensor.dishwasher_duty_next_up` | Wer dran ist: die Person mit den wenigsten Gutschriften der letzten 30 Tage (bei Gleichstand, wer am längsten nicht ausgeräumt hat). Attribute: `person` (Entitäts-ID), `credits_last_30_days` |
 | `sensor.dishwasher_duty_<person>` | Gutschriften einer Person, Einheit `credits`. Attribute: `credits_total`, `credits_today`, `credits_this_week`, `credits_this_month`, `credits_this_year`, `claims_count_total`, `last_claim`, `person` |
@@ -149,7 +149,7 @@ Mit dem ganzen Eintrag wird auch seine Historie gelöscht.
 
 | Aktion | Felder | Beschreibung |
 |---|---|---|
-| `dishwasher_duty.claim` | `person` | Offenen Zyklus für eine Person claimen. |
+| `dishwasher_duty.claim` | `person`, `cycle_id` (optional) | Offenen Zyklus für eine Person claimen. Mit `cycle_id` nur, wenn genau dieser Zyklus noch offen ist; sonst kommt ein Fehler und es wird nichts eingetragen. |
 | `dishwasher_duty.claim_multiple` | `persons` | Für mehrere Personen auf einmal claimen (gleichmäßig geteilt). |
 | `dishwasher_duty.cancel_claim` | `person` | Claim zurückziehen, solange das Fenster offen ist. Meldet einen Fehler, wenn kein Zyklus offen ist. |
 | `dishwasher_duty.assign_cycle` | `persons`, `cycle_id` (beide optional) | Nachträglich korrigieren, wer ausgeräumt hat – standardmäßig beim letzten Zyklus, auch nach Ablauf des Fensters. Ersetzt bisherige Einträge; ohne `persons` gilt der Zyklus als nicht eingetragen. |
@@ -158,8 +158,8 @@ Mit dem ganzen Eintrag wird auch seine Historie gelöscht.
 
 Jede Aktion hat zusätzlich ein optionales Feld **`config_entry_id`**, um eine Spülmaschine
 auszuwählen. Ohne dieses Feld gehen Claims an die Spülmaschine(n), bei denen die Person
-konfiguriert ist, und `reset_statistics` wirkt auf alle Spülmaschinen. `get_statistics` und `assign_cycle` brauchen
-das Feld, sobald mehr als eine Spülmaschine eingerichtet ist.
+konfiguriert ist, und `reset_statistics` wirkt auf alle Spülmaschinen. `get_statistics`,
+`assign_cycle` und `claim` mit `cycle_id` brauchen das Feld, sobald mehr als eine Spülmaschine eingerichtet ist.
 
 **Statistik-Beispiel:**
 
@@ -173,7 +173,7 @@ response_variable: stats
 
 `stats` enthält `start`, `end`, `total_cycles`, `unclaimed_cycles`, `per_person`
 (`participations` und Summe der `credits` je Person) und eine chronologische `timeline` der
-Zyklen.
+Zyklen mit `cycle_id`, `finished_timestamp`, `claimed_at`, `claimers`, `credits` und `status`.
 
 ## Automationsbeispiele
 
@@ -208,7 +208,42 @@ actions:
       message: "Die Spülmaschine ist immer noch voll 👀 – bitte nach dem Ausräumen claimen."
 ```
 
-`notify.family` ist ein Platzhalter – verwende eine deiner eigenen Notify-Aktionen.
+**3. Knopf direkt in der Benachrichtigung**
+
+Durch `cycle_id` wird ein später Druck auf eine alte Benachrichtigung nicht beim nächsten
+Programm eingetragen.
+
+```yaml
+alias: "Spülmaschine – Knopf in der Benachrichtigung"
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.dishwasher_duty_claimable
+    to: "on"
+variables:
+  cycle: "{{ trigger.to_state.attributes.cycle_id }}"
+actions:
+  - action: notify.mobile_app_mia
+    data:
+      message: "Die Spülmaschine ist fertig."
+      data:
+        actions:
+          - action: "DISHES_{{ cycle }}"
+            title: "Ich habe ausgeräumt"
+  - wait_for_trigger:
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: "DISHES_{{ cycle }}"
+    timeout:
+      hours: 12
+    continue_on_timeout: false
+  - action: dishwasher_duty.claim
+    data:
+      person: person.mia
+      cycle_id: "{{ cycle }}"
+```
+
+`notify.family` und `notify.mobile_app_mia` sind Platzhalter – verwende deine eigenen Notify-Aktionen.
 
 **Beispiel-Dashboard**
 

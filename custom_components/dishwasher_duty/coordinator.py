@@ -373,16 +373,22 @@ class DishwasherDutyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Return True if ``person`` resolves to a configured person."""
         return self._normalize_person(person) in self.persons
 
-    async def async_claim(self, person: str) -> None:
+    async def async_claim(self, person: str, cycle_id: str | None = None) -> None:
         """Claim the open cycle for a single person."""
-        await self.async_claim_multiple([person])
+        await self.async_claim_multiple([person], cycle_id)
 
-    async def async_claim_multiple(self, persons: list[str]) -> None:
-        """Claim the open cycle for one or more people."""
+    async def async_claim_multiple(self, persons: list[str], cycle_id: str | None = None) -> None:
+        """Claim the open cycle for one or more people.
+
+        With ``cycle_id`` the claim only counts if exactly that cycle is open.
+        """
         normalized = [self._normalize_person(p) for p in persons]
         async with self._lock:
             cycle = self._current_cycle()
-            if not self._claim_open or cycle is None:
+            is_open = self._claim_open and cycle is not None
+            if cycle_id is not None and not (is_open and cycle["cycle_id"] == cycle_id):
+                raise _validation_error("cycle_not_open", title=self.config_entry.title)
+            if not is_open:
                 raise _validation_error("no_open_cycle", title=self.config_entry.title)
 
             for person in normalized:
@@ -661,6 +667,7 @@ class DishwasherDutyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 {
                     "cycle_id": cycle["cycle_id"],
                     "finished_timestamp": ts_raw,
+                    "claimed_at": cycle.get("claimed_at"),
                     "claimers": list(cycle.get("claimers", [])),
                     "credits": dict(cycle.get("credits", {})),
                     "status": cycle.get("status"),
@@ -728,6 +735,7 @@ class DishwasherDutyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return {
             "total_cycles": self.total_cycles,
             "claim_open": self._claim_open,
+            "current_cycle_id": self._current_cycle_id if self._claim_open else None,
             "current_claimers": claimers,
             # Kept for backwards compatibility - same value as current_claimers.
             "current_cycle_claimed_by": list(claimers),

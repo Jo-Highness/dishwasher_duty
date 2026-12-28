@@ -130,6 +130,9 @@
     },
     "cycle_not_found": {
       "message": "{title}: este ciclo no existe (todavía)."
+    },
+    "cycle_not_open": {
+      "message": "{title}: este ciclo ya no está abierto, no se ha registrado nada. Usa assign_cycle para corregir un ciclo pasado."
     }
   },
   "issues": {
@@ -146,6 +149,10 @@
         "person": {
           "name": "Persona",
           "description": "ID de entidad person (person.mia), su slug (mia) o su nombre visible (Mia)."
+        },
+        "cycle_id": {
+          "name": "ID del ciclo",
+          "description": "Opcional: solo registra si exactamente este ciclo sigue abierto (atributo cycle_id del sensor claimable). Útil para botones en notificaciones."
         },
         "config_entry_id": {
           "name": "Lavavajillas",

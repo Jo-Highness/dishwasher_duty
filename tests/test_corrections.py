@@ -4,14 +4,17 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.dishwasher_duty.const import CONF_PERSONS, DOMAIN
 
-from .conftest import SENSOR, feed, setup_integration
+from .conftest import SENSOR, build_data, feed, setup_integration
 
+OTHER_SENSOR = "sensor.kitchen_dishwasher_operation_state"
 ALICE, BOB, CAROL = "person.alice", "person.bob", "person.carol"
 
 
@@ -160,3 +163,100 @@ async def test_history_is_deleted_with_the_entry(hass, hass_storage):
     assert f"{DOMAIN}.{entry.entry_id}" in hass_storage
     await hass.config_entries.async_remove(entry.entry_id)
     assert f"{DOMAIN}.{entry.entry_id}" not in hass_storage
+
+
+async def _claim(hass, **data) -> None:
+    await hass.services.async_call(DOMAIN, "claim", data, blocking=True)
+
+
+def _open_id(hass) -> str | None:
+    return hass.states.get("binary_sensor.dishwasher_duty_claimable").attributes["cycle_id"]
+
+
+async def test_claim_exact_cycle(hass, freezer):
+    """A late tap on an old notification must not be booked on the next cycle."""
+    entry = await setup_integration(hass, allow_co_claim=False)
+    cycles = entry.runtime_data.cycles
+    assert _open_id(hass) is None
+    await _run_cycle(hass)
+    old = _open_id(hass)
+    freezer.tick(timedelta(hours=1))
+    await _run_cycle(hass)
+    new = _open_id(hass)
+    assert (old, new) == (cycles[0]["cycle_id"], cycles[1]["cycle_id"])
+    assert old != new
+
+    for wrong in (old, "missing", ""):
+        with pytest.raises(ServiceValidationError) as err:
+            await _claim(hass, person=ALICE, cycle_id=wrong)
+        assert err.value.translation_key == "cycle_not_open"
+    assert [c["claimers"] for c in cycles] == [[], []]
+    assert entry.runtime_data.claim_open is True
+
+    await _claim(hass, person=ALICE, cycle_id=new)
+    assert [c["credits"] for c in cycles] == [{}, {ALICE: 1.0}]
+    assert _open_id(hass) is None
+    # Closed in the meantime: a second person is told so instead of being ignored.
+    with pytest.raises(ServiceValidationError) as err:
+        await _claim(hass, person=BOB, cycle_id=new)
+    assert err.value.translation_key == "cycle_not_open"
+
+
+async def test_claim_exact_cycle_rejects_strangers(hass):
+    entry = await setup_integration(hass)
+    await _run_cycle(hass)
+    with pytest.raises(ServiceValidationError) as err:
+        await _claim(hass, person="person.stranger", cycle_id=_open_id(hass))
+    assert err.value.translation_key == "person_not_authorised"
+    assert entry.runtime_data.cycles[0]["claimers"] == []
+
+
+async def test_claim_exact_cycle_during_co_claim_window(hass):
+    entry = await setup_integration(hass)
+    await _run_cycle(hass)
+    for person in (ALICE, BOB, ALICE):
+        await _claim(hass, person=person, cycle_id=_open_id(hass))
+    assert entry.runtime_data.cycles[0]["claimers"] == [ALICE, BOB]
+
+
+async def test_timeline_has_claimed_at(hass):
+    entry = await setup_integration(hass, allow_co_claim=False)
+    await _run_cycle(hass)
+
+    def claimed_at():
+        return entry.runtime_data.get_statistics(None, None, None)["timeline"][0]["claimed_at"]
+
+    assert claimed_at() is None
+    await _claim(hass, person=ALICE)
+    assert claimed_at() == entry.runtime_data.cycles[0]["claimed_at"] is not None
+
+
+async def test_cycle_actions_never_guess_the_dishwasher(hass):
+    """With a second dishwasher not loaded, the first one's history stays untouched."""
+    first = await setup_integration(hass)
+    second = MockConfigEntry(
+        domain=DOMAIN,
+        title="Kitchen",
+        data=build_data(source_sensor=OTHER_SENSOR, persons=[ALICE]),
+        unique_id=OTHER_SENSOR,
+        version=1,
+        minor_version=2,
+    )
+    await setup_integration(hass, entry=second)
+    await _run_cycle(hass)
+    cycle_id = first.runtime_data.cycles[0]["cycle_id"]
+    assert await hass.config_entries.async_unload(second.entry_id)
+
+    for call in (_assign(hass, persons=[ALICE]), _claim(hass, person=ALICE, cycle_id=cycle_id)):
+        with pytest.raises(ServiceValidationError) as err:
+            await call
+        assert err.value.translation_key == "multiple_entries"
+    assert first.runtime_data.cycles[0]["claimers"] == []
+
+    await _assign(hass, persons=[BOB], config_entry_id=first.entry_id)
+    assert first.runtime_data.cycles[0]["credits"] == {BOB: 1.0}
+
+    # A disabled dishwasher does not count.
+    await hass.config_entries.async_set_disabled_by(second.entry_id, ConfigEntryDisabler.USER)
+    await _assign(hass, persons=[ALICE])
+    assert first.runtime_data.cycles[0]["credits"] == {ALICE: 1.0}

@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `dishwasher_duty.claim` accepts an optional `cycle_id`: the claim only counts if exactly that
+  cycle is still open. A late tap on an old notification is no longer booked on the next
+  programme. The claimable sensor shows the ID of the open cycle as `cycle_id`.
+- `claimed_at` in the `get_statistics` timeline.
+
+Both ideas come from Piotr Dziubecki (pull requests #10 and #11).
+
+### Fixed
+
+- `assign_cycle` without `config_entry_id` corrected the wrong dishwasher if two are set up and
+  one of them was not loaded. It now asks for `config_entry_id`.
+
 ### Changed
 
 - The integration manifest now names its Home Assistant category, as HACS expects.

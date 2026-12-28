@@ -130,6 +130,9 @@
     },
     "cycle_not_found": {
       "message": "{title}: Diesen Zyklus gibt es (noch) nicht."
+    },
+    "cycle_not_open": {
+      "message": "{title}: Dieser Zyklus ist nicht mehr offen, es wurde nichts eingetragen. Vergangene Zyklen lassen sich mit assign_cycle korrigieren."
     }
   },
   "issues": {
@@ -146,6 +149,10 @@
         "person": {
           "name": "Person",
           "description": "Person-Entitäts-ID (person.mia), deren Slug (mia) oder Anzeigename (Mia)."
+        },
+        "cycle_id": {
+          "name": "Zyklus-ID",
+          "description": "Optional - nur eintragen, wenn genau dieser Zyklus noch offen ist (Attribut cycle_id des Sensors „Wartet aufs Ausräumen“). Praktisch für Knöpfe in Benachrichtigungen."
         },
         "config_entry_id": {
           "name": "Spülmaschine",

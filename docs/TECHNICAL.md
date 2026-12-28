@@ -80,6 +80,9 @@ All mutating paths hold a single `asyncio.Lock` (events, claims, the co-claim ti
   cancelled so a fresh first-claim restarts it. Without an open window it raises `no_open_cycle`.
 - Timer callbacks and state events run as entry-bound tasks (`entry.async_create_task`), so they
   are cancelled on unload.
+- `claim(person, cycle_id)` only counts if exactly that cycle is open, checked under the lock;
+  otherwise it raises `cycle_not_open`. The open cycle's ID is the `cycle_id` attribute of the
+  claimable sensor.
 - `assign_cycle(persons, cycle_id)` replaces claimers and credits of a stored cycle (default: the
   latest) and keeps `claimed_at` on the day it finished; an open window is closed.
 - `reset_statistics(person)` removes that person's credits/claims; a finalised cycle without any
@@ -116,7 +119,9 @@ chronological `timeline` for the range.
 Actions are registered once in `async_setup` (`CONFIG_SCHEMA = config_entry_only_config_schema`)
 and resolve the entry at call time. Every action accepts an optional `config_entry_id`. Without
 it, `claim`/`claim_multiple`/`cancel_claim` go to the entries that know the person,
-`reset_statistics` affects all loaded entries, and `get_statistics` raises `multiple_entries` when
+`reset_statistics` affects all loaded entries, `assign_cycle` and `claim` with a `cycle_id` raise
+`multiple_entries` when more than one entry is enabled (even if only one is loaded, so the wrong
+history is never changed), and `get_statistics` raises `multiple_entries` when
 more than one entry is loaded.
 
 ## 8. Repairs and diagnostics

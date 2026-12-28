@@ -50,7 +50,9 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 type DishwasherDutyConfigEntry = ConfigEntry[DishwasherDutyCoordinator]
 
 _ENTRY_FIELD = {vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string}
-CLAIM_SCHEMA = vol.Schema({vol.Required(ATTR_PERSON): cv.string, **_ENTRY_FIELD})
+CLAIM_SCHEMA = vol.Schema(
+    {vol.Required(ATTR_PERSON): cv.string, vol.Optional(ATTR_CYCLE_ID): cv.string, **_ENTRY_FIELD}
+)
 CLAIM_MULTIPLE_SCHEMA = vol.Schema(
     {vol.Required(ATTR_PERSONS): vol.All(cv.ensure_list, [cv.string]), **_ENTRY_FIELD}
 )
@@ -190,8 +192,25 @@ def _single_coordinator(hass: HomeAssistant, call: ServiceCall) -> DishwasherDut
     return coordinators[0]
 
 
+def _coordinator_for_cycle(hass: HomeAssistant, call: ServiceCall) -> DishwasherDutyCoordinator:
+    """Return the dishwasher a stored cycle belongs to.
+
+    Cycles exist per dishwasher. If one of several is not loaded, picking the
+    remaining one would change the wrong history - so ask instead of guessing.
+    """
+    if (
+        not call.data.get(ATTR_CONFIG_ENTRY_ID)
+        and len(hass.config_entries.async_entries(DOMAIN, include_disabled=False)) > 1
+    ):
+        raise _error("multiple_entries")
+    return _single_coordinator(hass, call)
+
+
 def _async_register_services(hass: HomeAssistant) -> None:
     async def _handle_claim(call: ServiceCall) -> None:
+        if (cycle_id := call.data.get(ATTR_CYCLE_ID)) is not None:
+            await _coordinator_for_cycle(hass, call).async_claim(call.data[ATTR_PERSON], cycle_id)
+            return
         await _dispatch_claim(hass, call, [call.data[ATTR_PERSON]])
 
     async def _handle_claim_multiple(call: ServiceCall) -> None:
@@ -211,7 +230,7 @@ def _async_register_services(hass: HomeAssistant) -> None:
             await coordinator.async_cancel_claim(person)
 
     async def _handle_assign(call: ServiceCall) -> None:
-        await _single_coordinator(hass, call).async_assign_cycle(
+        await _coordinator_for_cycle(hass, call).async_assign_cycle(
             call.data[ATTR_PERSONS], call.data.get(ATTR_CYCLE_ID)
         )
 
