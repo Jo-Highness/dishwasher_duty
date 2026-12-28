@@ -158,8 +158,9 @@ Mit dem ganzen Eintrag wird auch seine Historie gelöscht.
 
 Jede Aktion hat zusätzlich ein optionales Feld **`config_entry_id`**, um eine Spülmaschine
 auszuwählen. Ohne dieses Feld gehen Claims an die Spülmaschine(n), bei denen die Person
-konfiguriert ist, und `reset_statistics` wirkt auf alle Spülmaschinen. `get_statistics`,
-`assign_cycle` und `claim` mit `cycle_id` brauchen das Feld, sobald mehr als eine Spülmaschine eingerichtet ist.
+konfiguriert ist, und `reset_statistics` wirkt auf alle Spülmaschinen. `assign_cycle` und
+`claim` mit `cycle_id` brauchen das Feld, sobald mehr als eine Spülmaschine eingerichtet ist,
+`get_statistics`, sobald mehr als eine geladen ist.
 
 **Statistik-Beispiel:**
 
@@ -215,6 +216,7 @@ Programm eingetragen.
 
 ```yaml
 alias: "Spülmaschine – Knopf in der Benachrichtigung"
+mode: restart # ein neuer Zyklus löst das Warten auf den alten ab
 triggers:
   - trigger: state
     entity_id: binary_sensor.dishwasher_duty_claimable

@@ -156,7 +156,7 @@
         },
         "config_entry_id": {
           "name": "Spülmaschine",
-          "description": "Optional - der zu verwendende Dishwasher-Duty-Eintrag. Für die Statistik erforderlich, wenn mehrere Spülmaschinen eingerichtet sind."
+          "description": "Optional - der zu verwendende Dishwasher-Duty-Eintrag. Zusammen mit einer Zyklus-ID erforderlich, wenn mehrere Spülmaschinen eingerichtet sind."
         }
       }
     },

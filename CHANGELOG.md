@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-28
+
 ### Added
 
 - `dishwasher_duty.claim` accepts an optional `cycle_id`: the claim only counts if exactly that
@@ -151,7 +153,8 @@ Both ideas come from Piotr Dziubecki (pull requests #10 and #11).
   dishwasher, award credits, and expose statistics.
 - Test suite and documentation.
 
-[Unreleased]: https://github.com/Jo-Highness/dishwasher_duty/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/Jo-Highness/dishwasher_duty/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/Jo-Highness/dishwasher_duty/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Jo-Highness/dishwasher_duty/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Jo-Highness/dishwasher_duty/compare/v1.0.3...v1.1.0
 [1.0.3]: https://github.com/Jo-Highness/dishwasher_duty/compare/v1.0.2...v1.0.3

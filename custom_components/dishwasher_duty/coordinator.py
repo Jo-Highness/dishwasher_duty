@@ -735,7 +735,7 @@ class DishwasherDutyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return {
             "total_cycles": self.total_cycles,
             "claim_open": self._claim_open,
-            "current_cycle_id": self._current_cycle_id if self._claim_open else None,
+            "current_cycle_id": cycle["cycle_id"] if self._claim_open and cycle else None,
             "current_claimers": claimers,
             # Kept for backwards compatibility - same value as current_claimers.
             "current_cycle_claimed_by": list(claimers),

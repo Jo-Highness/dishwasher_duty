@@ -93,3 +93,4 @@ Gutschrift), Entitäten/Services, persistente Historie + Zeitraum-Statistik.
 | 1.0 | 2026-05 | Erstfassung = Ursprungsauftrag (MDs/dishwasher_duty.md), Code v1.0.x |
 | 1.1 | 2026-06-18 | Als Clean-Room-requirements-Doc strukturiert (Stand Code v1.0.1) |
 | 1.2 | 2026-12-25 | Nachträgliche Korrektur (FR-5), Sensor „Als Nächstes dran“ und sprachunabhängige Entity-IDs (FR-4), Programmende während Neustart (NFR-2; Stand Code v1.2.0) |
+| 1.3 | 2026-12-28 | Eintragen für einen bestimmten Zyklus, eindeutige Spülmaschine bei Zyklusbezug, claimed_at in der Zeitleiste (FR-4, FR-5; Stand Code v1.3.0) |

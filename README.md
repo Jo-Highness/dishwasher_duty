@@ -150,8 +150,8 @@ or the display name (`Mia`), case-insensitive.
 
 Every action also has an optional **`config_entry_id`** field to select one dishwasher. Without
 it, claims go to the dishwasher(s) where the person is configured and `reset_statistics` affects
-all dishwashers. `get_statistics`, `assign_cycle` and `claim` with a `cycle_id` need it as soon as more than
-one dishwasher is set up.
+all dishwashers. `assign_cycle` and `claim` with a `cycle_id` need it as soon as more than one
+dishwasher is set up, `get_statistics` as soon as more than one is loaded.
 
 **Statistics example:**
 
@@ -207,6 +207,7 @@ programme.
 
 ```yaml
 alias: "Dishwasher — button in the notification"
+mode: restart # a new cycle replaces the wait for the old one
 triggers:
   - trigger: state
     entity_id: binary_sensor.dishwasher_duty_claimable

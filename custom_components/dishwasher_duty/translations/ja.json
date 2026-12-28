@@ -156,7 +156,7 @@
         },
         "config_entry_id": {
           "name": "食洗機",
-          "description": "任意 — 使用する Dishwasher Duty エントリ。複数の食洗機がある場合、統計には必須です。"
+          "description": "任意 - 使用する Dishwasher Duty エントリ。複数の食洗機が設定されている場合、サイクル ID と併せて必須です。"
         }
       }
     },

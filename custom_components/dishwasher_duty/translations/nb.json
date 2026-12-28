@@ -156,7 +156,7 @@
         },
         "config_entry_id": {
           "name": "Oppvaskmaskin",
-          "description": "Valgfritt - Dishwasher Duty-oppføringen som skal brukes. Påkrevd for statistikk når flere oppvaskmaskiner er satt opp."
+          "description": "Valgfritt - Dishwasher Duty-oppføringen som skal brukes. Påkrevd sammen med en syklus-ID når flere oppvaskmaskiner er satt opp."
         }
       }
     },

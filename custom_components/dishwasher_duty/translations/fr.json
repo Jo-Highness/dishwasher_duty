@@ -156,7 +156,7 @@
         },
         "config_entry_id": {
           "name": "Lave-vaisselle",
-          "description": "Optionnel - l'entrée Dishwasher Duty à utiliser. Requis pour les statistiques si plusieurs lave-vaisselle sont configurés."
+          "description": "Facultatif : l'entrée Dishwasher Duty à utiliser. Obligatoire avec un ID de cycle si plusieurs lave-vaisselle sont configurés."
         }
       }
     },
